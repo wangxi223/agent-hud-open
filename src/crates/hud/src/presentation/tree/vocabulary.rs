@@ -64,6 +64,7 @@ pub(super) const FORMATS: &[&str] = &[
 pub(super) const PERIODS: &[&str] = &["day", "week", "month"];
 pub(super) const STATISTICS_TABS: &[&str] = &["tokens", "sessions"];
 pub(super) const SETTINGS_PAGES: &[&str] = &[
+    "model-check",
     "general",
     "display",
     "agents",
@@ -182,6 +183,11 @@ pub(super) const COLLECTIONS: &[Collection] = &[
             ("cost", "its estimated cost; shown as money"),
             ("currency", "what its cost is in, such as USD or CNY"),
             ("model", "its model's name"),
+            ("modelId", "the model id recorded by the client"),
+            ("requestedModel", "the model requested for this turn"),
+            ("reasoningEffort", "the requested reasoning effort"),
+            ("routeTarget", "the last explicit reroute target"),
+            ("assistantModel", "the model named by an assistant response"),
         ],
     },
 ];
@@ -328,7 +334,7 @@ pub(in crate::presentation) fn catalog() -> Value {
         "data": data,
         "placeholders": "Write {item.field} in text, or {item.field|format} to pick a format: percent, number, money, tokens, countdown, relative, clock, date or weekday. A field has a format of its own when none is picked.",
         "actions": {
-            "open": "{\"open\": \"statistics\", \"tab\": \"tokens\" or \"sessions\", \"agent\": optional, \"session\": optional}, {\"open\": \"session\", \"session\": \"{session.id}\"}, {\"open\": \"settings\", \"page\": general, display, agents, prices, relays, local-network or updates}",
+            "open": "{\"open\": \"statistics\", \"tab\": \"tokens\" or \"sessions\", \"agent\": optional, \"session\": optional}, {\"open\": \"session\", \"session\": \"{session.id}\"}, {\"open\": \"settings\", \"page\": general, display, agents, model-check, prices, relays, local-network or updates}",
             "set": "{\"set\": \"tab\", \"to\": \"week\"}: sets a state",
             "next": "{\"next\": \"tab\"}: the state's next option",
             "copy": "{\"copy\": \"{session.title}\"}: copies the text"

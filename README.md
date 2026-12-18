@@ -147,6 +147,8 @@ Also: the **GLM Coding Plan**, **OpenCode Go**, **MiniMax** and **Volcengine Ark
 
 ## Check a model
 
+Under **Panel → Model check**, add or update the card for the selected screen. It groups recent sessions by enabled agent, showing up to two per agent from the HUD snapshot. Click the heading to open Model check, a model to inspect its session or **Copy ID** to copy the session ID. Updating a legacy card replaces its static snapshot in place.
+
 Open **Agents → Model check** in the main window or use the fingerprint icon in the HUD panel. Select an agent and session to see its logged model and recent calls, excluding child agents. When available, Codex logs also show the requested model, effort and explicit reroutes. Claude-compatible logs can identify the model named in the assistant response.
 
 For a behavioral estimate, choose a reference set. Send each prompt unchanged in a fresh chat with the same model and tools disabled. Paste each answer and select **Check locally**. A matching last prompt with a single text reply can also be imported from the selected session.

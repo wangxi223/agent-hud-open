@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import type { SessionMessage } from "@agent-hud/protocol";
+import type { PanelLayout, SessionMessage } from "@agent-hud/protocol";
 import {
   recentModels,
   suggestedProfile,
@@ -9,6 +9,44 @@ import {
 } from "../src/model-check/evidence.ts";
 import { classify } from "../src/model-check/score.ts";
 import { generateChallenges } from "../src/model-check/vendor/challenge-browser.js";
+import {
+  cardId,
+  modelCardId,
+  withModelCard,
+} from "../src/model-check/panel-card.ts";
+
+test("upgrading the HUD card replaces the snapshot in place without changing unrelated controls", () => {
+  const t = (s: string) => s;
+  const legacy = "codex-model-check-v1";
+  const before = {
+    sections: ["blocks", legacy, "tokens", "other"] as PanelLayout["sections"],
+    custom: {
+      [legacy]: { type: "text", text: "old snapshot" },
+      other: { type: "text", text: "keep" },
+    },
+  };
+  const next = withModelCard(before, true, t);
+  assert.equal(modelCardId(next), cardId);
+  assert.deepEqual(next.sections, ["blocks", cardId, "tokens", "other"]);
+  assert.equal(next.custom?.other, before.custom.other);
+  assert.equal(next.custom?.[legacy], undefined);
+  const group = next.custom?.[cardId].children?.[1];
+  assert.equal(group?.over, "agents");
+  assert.deepEqual(group?.children?.[0].where, { agent: "{agent.id}" });
+  assert.equal(group?.children?.[0].limit, 2);
+  assert.deepEqual(withModelCard(next, true, t), next);
+  assert.deepEqual(withModelCard(next, false, t).sections, [
+    "blocks",
+    "tokens",
+    "other",
+  ]);
+  assert.deepEqual(withModelCard({}, true, t).sections, [
+    "blocks",
+    cardId,
+    "tokens",
+    "sessions",
+  ]);
+});
 
 const bank = (name: string) =>
   JSON.parse(

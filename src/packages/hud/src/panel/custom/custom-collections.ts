@@ -116,6 +116,17 @@ export function collections(snapshot: Snapshot): Collections {
     cost: session.cost ?? null,
     currency: session.currency ?? "USD",
     model: session.modelName ?? session.model ?? null,
+    modelId: session.model || session.modelName || null,
+    requestedModel: session.modelEvidence?.requested ?? null,
+    reasoningEffort: session.modelEvidence?.effort ?? null,
+    routeTarget:
+      session.modelEvidence?.kind === "reroute"
+        ? (session.modelEvidence.reported ?? null)
+        : null,
+    assistantModel:
+      session.modelEvidence?.kind === "assistant"
+        ? (session.modelEvidence.reported ?? null)
+        : null,
     session,
   }));
   return { windows, balances, accounts, agents, sessions };

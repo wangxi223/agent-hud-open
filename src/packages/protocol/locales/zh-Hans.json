@@ -1,4 +1,13 @@
 {
+  "Model check card": "模型核验卡片",
+  "Remove card": "移除卡片",
+  "Update card": "更新卡片",
+  "Add card": "添加卡片",
+  "Copy ID": "复制 ID",
+  "Replace the old snapshot with live records from each agent.": "将旧版卡片更新为按智能体实时展示的会话记录，清除旧快照。",
+  "Show each agent’s two most recent sessions, model IDs and available routing evidence.": "显示各智能体最近两条会话、模型 ID 和日志中可用的路由信息。",
+  "Up to two recent sessions per agent": "每个智能体最近两条会话",
+  "Client records only. Open Model check to test a fingerprint.": "仅供参考 · 点击进入模型检测，核对日志或测试指纹",
   "Model check": "模型检测",
   "Session & fingerprint": "会话记录与指纹",
   "Compare session records and test a model fingerprint locally.": "比对会话记录，在本机检测模型行为指纹。",

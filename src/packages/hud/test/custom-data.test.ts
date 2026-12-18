@@ -131,6 +131,65 @@ const scope = (extra: Partial<Scope> = {}): Scope => ({
   ...extra,
 });
 
+test("model fields and recent rows are scoped to each agent, including new providers", () => {
+  const data = collections({
+    ...snapshot,
+    providers: [
+      ...snapshot.providers,
+      { ...snapshot.providers[0], id: "new-provider", name: "New" },
+    ],
+    sessions: [
+      {
+        ...snapshot.sessions[0],
+        model: "raw",
+        modelName: "Display",
+        modelEvidence: { kind: "assistant", reported: "reply" },
+      },
+      { ...snapshot.sessions[1], model: "older" },
+      {
+        ...snapshot.sessions[2],
+        model: "alias",
+        modelEvidence: {
+          kind: "reroute",
+          requested: "asked",
+          effort: "high",
+          reported: "actual-target",
+        },
+      },
+      {
+        ...snapshot.sessions[0],
+        id: "n",
+        source: "new-provider",
+        model: "new-model",
+      },
+      { ...snapshot.sessions[1], id: "o", updatedAt: "2026-10-01T01:00:00Z" },
+    ],
+  });
+  const rows = data.agents.map((item) =>
+    pick(
+      data,
+      "sessions",
+      { agent: "{agent.id}" },
+      "-updatedAt",
+      2,
+      scope({ items: [{ name: "agent", item }] }),
+    ),
+  );
+  assert.deepEqual(
+    rows.map((list) => list.map((item) => item.id)),
+    [["s1", "s2"], ["s3"], ["n"]],
+  );
+  assert.equal(rows[0][0].modelId, "raw");
+  assert.equal(rows[0][0].assistantModel, "reply");
+  assert.equal(rows[0][0].routeTarget, null);
+  assert.equal(rows[1][0].requestedModel, "asked");
+  assert.equal(rows[1][0].reasoningEffort, "high");
+  assert.equal(rows[1][0].routeTarget, "actual-target");
+  assert.equal(rows[1][0].assistantModel, null);
+  assert.equal(rows[2][0].modelId, "new-model");
+  assert.equal(rows[2][0].requestedModel, null);
+});
+
 test("a window's kind is the same on every computer", () => {
   assert.equal(windowKind(snapshot.quotas[0]), "claude-session");
   assert.equal(

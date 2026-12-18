@@ -15,6 +15,7 @@ import {
   type SettingsPaneProps,
 } from "./SettingsPrimitives";
 import { PanelSection } from "./display/PanelSection";
+import { PanelCardSetting } from "../model-check/PanelCardSetting";
 import { PanelSurfaceSection } from "./display/PanelSurfaceSection";
 import { QuotaBlocks } from "./display/QuotaBlocks";
 import { ScreenPicker } from "./display/ScreenPicker";
@@ -75,6 +76,7 @@ export function PanelPane({
             {slider("collapseDelayMs", t("Collapse delay"), 0, 1500, 50, ms)}
           </Section>
           <PanelSection {...shared} />
+          <PanelCardSetting layout={layout} onLayout={onLayout} />
         </Column>
         <Column>
           <QuotaBlocks
