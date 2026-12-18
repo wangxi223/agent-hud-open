@@ -216,6 +216,9 @@ export function SettingsWindow({
               <img src={appIcon} alt="Agent HUD" width={32} height={32} />
               <div>
                 <strong>{productName}</strong>
+                <span className="model-check-edition">
+                  {t("Model check mod")}
+                </span>
                 <span>
                   {runningVersion ?? version} · {demo ? t("Demo") : t("Live")}
                 </span>

@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useT } from "@agent-hud/ui/format-context";
+import { liveModelLayout } from "./model-check/panel-card";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { HUDScene } from "@agent-hud/hud/HUDScene";
@@ -91,7 +93,13 @@ export default function NativeHUDSurface({
     const timer = setTimeout(() => setHeld(null), 800);
     return () => clearTimeout(timer);
   }, [held, config.edge, config.offset]);
-  const shownConfig = held ? { ...config, ...held } : config;
+  const t = useT();
+  const shownConfig = useMemo(() => {
+    const panelLayout = liveModelLayout(config.panelLayout, t);
+    return !held && panelLayout === config.panelLayout
+      ? config
+      : { ...config, ...held, panelLayout };
+  }, [config, held, t]);
   const configure = useCallback(() => {
     void invoke("hud_show_main");
   }, []);

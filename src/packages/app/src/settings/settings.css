@@ -587,6 +587,10 @@
   font-size: 11px;
   color: var(--muted-foreground);
 }
+.sidebar-product .model-check-edition {
+  font-weight: 600;
+  color: var(--foreground);
+}
 .sidebar-product > [data-slot="button"] {
   width: 22px;
   padding: 0;

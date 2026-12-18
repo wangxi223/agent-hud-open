@@ -1,4 +1,4 @@
-<h1 align="center">Agent HUD</h1>
+<h1 align="center">Agent HUD 0.7.11 · Model Check Mod · 模型检测修改版</h1>
 
 <p align="center">
   <strong>AI ajanlarınız için tek çalışma alanı.</strong><br>

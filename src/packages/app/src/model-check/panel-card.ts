@@ -9,6 +9,28 @@ export function modelCardId(layout: PanelLayout) {
   return versions.find((id) => sections.includes(id) && layout.custom?.[id]);
 }
 
+// Upgrade the old companion's standard card for display only. Preserve the
+// user's saved layout so switching back to the upstream build stays possible.
+export function liveModelLayout(
+  layout: PanelLayout,
+  t: Translate,
+): PanelLayout {
+  const id = modelCardId(layout);
+  if (!id || id === cardId) return layout;
+  const old = layout.custom?.[id];
+  if (
+    old?.hidden ||
+    old?.type !== "column" ||
+    old.children?.[1]?.type !== "repeat" ||
+    !["sessions", "agents"].includes(String(old.children[1].over))
+  )
+    return layout;
+  return {
+    ...layout,
+    custom: { ...layout.custom, [id]: { ...old, ...modelCard(t), id } },
+  };
+}
+
 // Use normal panel controls so the card can be moved, hidden and edited
 // like other custom sections. Only placeholders are saved, never a session id.
 export function modelCard(t: Translate): PanelNode {

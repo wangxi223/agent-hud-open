@@ -1,4 +1,8 @@
-<h1 align="center">Agent HUD</h1>
+<h1 align="center">Agent HUD 0.7.11 · Model Check Mod · 模型检测修改版</h1>
+
+**Unofficial fork of [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11).** Open **Agents → Model check** for session evidence and offline GPT, Gemini and Claude fingerprints. The Windows client includes a live multi-agent HUD card. [Build and verify this edition](docs/model-check-mod.md) · [中文版](README.zh-CN.md)
+
+The download buttons and release information below refer to upstream Agent HUD. The upstream installer does not include this modification. The source build does not include automatic updates or the release-only Web Remote service.
 
 <p align="center">
   <strong>One workbench for your AI agents.</strong><br>

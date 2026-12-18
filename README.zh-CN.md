@@ -1,4 +1,8 @@
-<h1 align="center">Agent HUD</h1>
+<h1 align="center">Agent HUD 0.7.11 · 模型检测修改版</h1>
+
+**本分支是基于 [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) 的非官方修改版。** 在「智能体 → 模型检测」查看会话证据、使用 GPT、Gemini 和 Claude 的离线指纹库。悬浮面板可按智能体显示模型记录。[修改版构建、验证与回退说明](docs/model-check-mod.md)
+
+下方下载按钮和发行说明指向上游项目。上游安装包不含本修改。源码构建不包含官方自动更新和发行版专有的 Web Remote 服务。
 
 <p align="center">
   <strong>AI agents 的统一工作台。</strong><br>

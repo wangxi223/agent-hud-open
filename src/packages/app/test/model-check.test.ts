@@ -11,9 +11,38 @@ import { classify } from "../src/model-check/score.ts";
 import { generateChallenges } from "../src/model-check/vendor/challenge-browser.js";
 import {
   cardId,
+  liveModelLayout,
   modelCardId,
   withModelCard,
 } from "../src/model-check/panel-card.ts";
+
+test("display the legacy multi-agent card live without saving session data or changing hidden cards", () => {
+  const id = "agent-model-check-v2";
+  const card = {
+    id,
+    type: "column",
+    children: [
+      { type: "row" },
+      { type: "repeat", over: "agents" },
+      { type: "text", text: "old snapshot" },
+    ],
+  };
+  const source = {
+    sections: ["blocks", id, "sessions"] as PanelLayout["sections"],
+    custom: { [id]: card },
+  };
+  const result = liveModelLayout(source, (s) => s);
+  assert.deepEqual(result.sections, source.sections);
+  assert.equal(result.custom?.[id].id, id);
+  assert.match(JSON.stringify(result), /session\.routeTarget/);
+  assert.doesNotMatch(JSON.stringify(result), /old snapshot/);
+  assert.equal(source.custom[id].children[2].text, "old snapshot");
+  const hidden = { ...source, custom: { [id]: { ...card, hidden: true } } };
+  assert.equal(
+    liveModelLayout(hidden, (s) => s),
+    hidden,
+  );
+});
 
 test("upgrading the HUD card replaces the snapshot in place without changing unrelated controls", () => {
   const t = (s: string) => s;
