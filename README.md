@@ -1,6 +1,6 @@
 <h1 align="center">Agent HUD 0.7.11 · Model Check Mod · 模型检测修改版</h1>
 
-**Unofficial fork of [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11).** Open **Agents → Model check** for multi-agent session evidence and 4 offline behavioral fingerprint reference sets (TraceOne, Dubias 83-model multi-family, and ModelTrace). The Windows client includes a live multi-agent HUD card and automatically enables client hooks and HUD tools when placed in an installed Agent HUD directory. [Build, patch & rollback guide](docs/model-check-mod.md) · [简体中文](README.zh-CN.md)
+**Unofficial fork of [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11).** Open **Agents → Model check** for multi-agent session evidence and 4 offline behavioral fingerprint reference sets (TraceOne, Dubias 83-model multi-family, and ModelTrace). The Windows client includes a live multi-agent HUD card and automatically enables client hooks and HUD tools when placed in an installed Agent HUD directory. [Releases](https://github.com/wangxi223/agent-hud-open/releases) · [Build, patch & rollback guide](docs/model-check-mod.md) · [简体中文](README.zh-CN.md)
 
 The download buttons and release information below refer to upstream Agent HUD. The upstream installer does not include this modification. Source builds do not include official automatic updates or the release-only Web Remote service.
 

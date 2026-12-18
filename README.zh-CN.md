@@ -1,6 +1,6 @@
 <h1 align="center">Agent HUD 0.7.11 · 模型检测修改版</h1>
 
-**本分支是基于 [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) 的非官方修改版。** 在「智能体 → 模型检测」查看多智能体会话证据，内置 4 套离线行为指纹参考库（TraceOne、Dubias 83 模型全家族库与 ModelTrace）；悬浮面板支持实时多智能体模型核验卡片，Windows 已安装目录下自动启用客户端回调（钩子）与 HUD 工具。[修改版构建、补丁与回退说明](docs/model-check-mod.md) · [English](README.md)
+**本分支是基于 [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) 的非官方修改版。** 在「智能体 → 模型检测」查看多智能体会话证据，内置 4 套离线行为指纹参考库（TraceOne、Dubias 83 模型全家族库与 ModelTrace）；悬浮面板支持实时多智能体模型核验卡片，Windows 已安装目录下自动启用客户端回调（钩子）与 HUD 工具。[下载发布包（Releases）](https://github.com/wangxi223/agent-hud-open/releases) · [修改版构建、补丁与回退说明](docs/model-check-mod.md) · [English](README.md)
 
 下方下载按钮和发行说明指向上游项目。上游安装包不含本修改。源码构建不包含官方自动更新和发行版专有的 Web Remote 服务。
 
