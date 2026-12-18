@@ -3,6 +3,7 @@ import { lazy, Suspense, useMemo, type ReactNode } from "react";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { emit } from "@tauri-apps/api/event";
 import { toast } from "sonner";
+import { Fingerprint } from "lucide-react";
 import {
   PanelServicesProvider,
   type FooterAction,
@@ -161,7 +162,17 @@ function AppContent({
   const sourceMenu = <SourceMenu hudVisible={hudVisible} act={act} />;
   const hudGlass = useHUDGlassService(surface);
   const panelServices: PanelServices = {
-    footerActions: surface ? footerActions : undefined,
+    footerActions: surface
+      ? [
+          ...footerActions,
+          {
+            id: "model-check",
+            title: "Model check",
+            icon: <Fingerprint size={15} />,
+            run: () => invoke("hud_show_main", { page: "model-check" }),
+          },
+        ]
+      : undefined,
     sources: snapshot?.sourcePreferences ?? store.sources,
     ends: surface ? hudEndsLink : undefined,
     inspect: surface ? hudInspect : undefined,

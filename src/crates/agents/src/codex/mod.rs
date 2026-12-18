@@ -7,6 +7,7 @@ pub use hooks::SETUP;
 pub mod archived;
 mod limits;
 mod live;
+mod model_evidence;
 mod pi_usage;
 pub mod plans;
 pub mod process;

@@ -202,6 +202,11 @@ export function OverviewPane({
               "general",
             )}
             {setting(t("Language"), language, "general")}
+            {setting(
+              t("Model check"),
+              t("Session & fingerprint"),
+              "model-check",
+            )}
           </Section>
         </Column>
       </Columns>

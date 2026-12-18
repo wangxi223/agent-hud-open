@@ -145,6 +145,14 @@ Also: the **GLM Coding Plan**, **OpenCode Go**, **MiniMax** and **Volcengine Ark
 
 </details>
 
+## Check a model
+
+Open **Agents → Model check** in the main window or use the fingerprint icon in the HUD panel. Select an agent and session to see its logged model and recent calls, excluding child agents. When available, Codex logs also show the requested model, effort and explicit reroutes. Claude-compatible logs can identify the model named in the assistant response.
+
+For a behavioral estimate, choose a reference set. Send each prompt unchanged in a fresh chat with the same model and tools disabled. Paste each answer and select **Check locally**. A matching last prompt with a single text reply can also be imported from the selected session.
+
+The [offline reference sets](src/packages/app/src/model-check/vendor/NOTICE.md) cover selected GPT, Gemini and Claude variants. Scoring needs no API key and sends no prompts. Sending a prompt yourself may use quota. Unlisted models, system instructions and relays can affect results. Neither logs nor estimates prove which model weights ran on the server.
+
 ## Know your token usage.
 
 **Quotas tell you how much is left. Token usage shows you how it was spent**: which agents, models and sessions, and how that changed over time.

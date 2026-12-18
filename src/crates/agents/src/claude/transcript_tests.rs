@@ -3,6 +3,22 @@ use crate::sessions::{Link, There};
 use crate::{transcript::metering, LiveLog, Log};
 use std::{fs, path::Path};
 
+#[test]
+fn model_report_ignores_sidechains_and_resets_at_next_prompt() {
+    let mut live = LiveLog::default();
+    let reply = |id: &str, side: bool| {
+        json!({"type":"assistant", "timestamp":"2026-10-21T08:00:05Z","isSidechain":side,
+            "message":{"role":"assistant","model":id,"content":"ok"}})
+    };
+    live.claude(&reply("a", false));
+    live.claude(&reply("b", true));
+    live.claude(&reply("<synthetic>", false));
+    assert_eq!(live.model_evidence.as_ref().unwrap()["reported"], "a");
+    live.claude(&json!({"type":"user","timestamp":"2026-10-21T08:01:00Z",
+        "message":{"role":"user","content":"next"}}));
+    assert!(live.model_evidence.is_none());
+}
+
 fn write_desktop_tab(
     base: &Path,
     folder: &str,

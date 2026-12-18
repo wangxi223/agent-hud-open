@@ -6,6 +6,7 @@ import {
   LayoutDashboard,
   Download,
   FlaskConical,
+  Fingerprint,
   MessagesSquare,
   Monitor,
   Network,
@@ -90,6 +91,16 @@ const builtInPages = (
     color: "#30b0c7",
     description: t(
       "What Agent HUD does with each agent: messages, approvals and quota.",
+    ),
+    group: "agents",
+  },
+  {
+    id: "model-check",
+    label: t("Model check"),
+    icon: Fingerprint,
+    color: "#0d9488",
+    description: t(
+      "Compare session records and test a model fingerprint locally.",
     ),
     group: "agents",
   },

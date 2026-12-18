@@ -29,7 +29,11 @@ impl LiveLog {
             }
             return;
         }
-        if kind == "turn_context" || self.inherited(value) {
+        if self.inherited(value) {
+            return;
+        }
+        if kind == "turn_context" || (kind == "event_msg" && payload["type"] == "model_reroute") {
+            self.observe_codex_model(kind, payload, at);
             return;
         }
         if kind == "response_item" {
@@ -101,6 +105,7 @@ impl LiveLog {
                         limited_until: None,
                         message: None,
                     });
+                    self.model_evidence = None;
                     self.final_answer = None;
                     self.activity.get_or_insert_with(Activity::default).start();
                 }

@@ -281,6 +281,9 @@ impl LogHead {
             metering::write_currency(&mut session, Some(currency));
         }
         session["project"] = json!(crate::projects::project_id(self.cwd.as_deref()));
+        if let Some(evidence) = &self.live.model_evidence {
+            session["modelEvidence"] = evidence.clone();
+        }
         session["folder"] = json!(self.listed_folder());
         // Beside the live facts, which a client's display can leave out.
         if self.prompted.at.is_some() {

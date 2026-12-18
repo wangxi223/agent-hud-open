@@ -9,6 +9,7 @@ import { PanelPane } from "./settings/PanelPane";
 import { ExperimentalPane } from "./settings/ExperimentalPane";
 import { GeneralPane } from "./settings/GeneralPane";
 import { OverviewPane } from "./settings/OverviewPane";
+import { ModelCheck } from "./model-check/ModelCheck";
 import { LocalNetworkPane } from "./settings/LocalNetworkPane";
 import { PricesPane } from "./settings/PricesPane";
 import { AgentsPage } from "./settings/brands/AgentsPage";
@@ -63,6 +64,7 @@ export default function SettingsPane({
       />
     );
   if (page === "general") return <GeneralPane {...settingsProps} />;
+  if (page === "model-check") return <ModelCheck {...settingsProps} />;
   if (page === "prices") return <PricesPane {...settingsProps} />;
   if (page === "relays") return <RelaysPane {...settingsProps} />;
   if (page === "agents")

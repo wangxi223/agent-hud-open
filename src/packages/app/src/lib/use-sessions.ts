@@ -138,6 +138,8 @@ export function sessionFactsKey(session: Session | null | undefined) {
   if (!session) return null;
   return JSON.stringify([
     session.id,
+    session.model,
+    session.modelEvidence,
     session.logPath,
     session.updatedAt,
     session.tokens,

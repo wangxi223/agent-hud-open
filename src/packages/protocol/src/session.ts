@@ -30,6 +30,14 @@ export interface Session {
   title: string;
   source: string;
   model: string;
+  /** Conservative, source-specific evidence. An absent report is not a match. */
+  modelEvidence?: {
+    requested?: string | null;
+    effort?: string | null;
+    reported?: string | null;
+    kind?: "reroute" | "assistant";
+    multiple?: boolean;
+  };
   /** The model as people read it ("Opus 4.5"), from Core; `model` is the logged id. */
   modelName?: string | null;
   /** From Core: the vendor the session's calls are listed under, as Open names it ("Claude", "GitHub Copilot"). */

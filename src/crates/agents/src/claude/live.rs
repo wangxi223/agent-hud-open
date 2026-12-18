@@ -78,6 +78,14 @@ impl LiveLog {
                 .back()
                 .map(|turn| turn.observed)
                 .unwrap_or(i64::MIN);
+        if is_newer && prompt {
+            self.model_evidence = None;
+        } else if is_newer && assistant && value["isApiErrorMessage"] != true {
+            self.model_evidence = message["model"]
+                .as_str()
+                .filter(|id| !id.is_empty() && id.len() <= 128 && !id.chars().any(char::is_control))
+                .map(|id| serde_json::json!({"kind": "assistant", "reported": id}));
+        }
         if prompt && is_newer {
             let start = if interrupted {
                 self.turns.back().and_then(|turn| turn.started)

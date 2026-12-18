@@ -62,6 +62,9 @@ pub fn last_paragraph(text: &str) -> Option<String> {
 
 #[derive(Clone, Default, Serialize, Deserialize)]
 pub struct LiveLog {
+    /// Model fields from the current turn only. Never store prompts, replies or headers here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_evidence: Option<Value>,
     pub session_id: Option<String>,
     pub parent_id: Option<String>,
     pub is_subagent: bool,
