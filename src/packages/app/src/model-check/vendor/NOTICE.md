@@ -1,6 +1,6 @@
 # Third-party notice
 
-Agent HUD bundles offline scoring assets from two MIT-licensed projects.
+Agent HUD bundles offline scoring assets from three MIT-licensed projects.
 
 - [TraceOne](https://github.com/wangchao0708/TraceOne) provides the GPT and
   Gemini classifiers, the 48-pair prompt, the reference banks and two public

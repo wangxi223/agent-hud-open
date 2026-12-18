@@ -1,8 +1,8 @@
 <h1 align="center">Agent HUD 0.7.11 · Model Check Mod · 模型检测修改版</h1>
 
-**Unofficial fork of [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11).** Open **Agents → Model check** for session evidence and offline GPT, Gemini and Claude fingerprints. The Windows client includes a live multi-agent HUD card. [Build and verify this edition](docs/model-check-mod.md) · [中文版](README.zh-CN.md)
+**Unofficial fork of [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11).** Open **Agents → Model check** for multi-agent session evidence and 4 offline behavioral fingerprint reference sets (TraceOne, Dubias 83-model multi-family, and ModelTrace). The Windows client includes a live multi-agent HUD card and automatically enables client hooks and HUD tools when placed in an installed Agent HUD directory. [Build, patch & rollback guide](docs/model-check-mod.md) · [简体中文](README.zh-CN.md)
 
-The download buttons and release information below refer to upstream Agent HUD. The upstream installer does not include this modification. The source build does not include automatic updates or the release-only Web Remote service.
+The download buttons and release information below refer to upstream Agent HUD. The upstream installer does not include this modification. Source builds do not include official automatic updates or the release-only Web Remote service.
 
 <p align="center">
   <strong>One workbench for your AI agents.</strong><br>
@@ -151,13 +151,20 @@ Also: the **GLM Coding Plan**, **OpenCode Go**, **MiniMax** and **Volcengine Ark
 
 ## Check a model
 
-Under **Panel → Model check**, add or update the card for the selected screen. It groups recent sessions by enabled agent, showing up to two per agent from the HUD snapshot. Click the heading to open Model check, a model to inspect its session or **Copy ID** to copy the session ID. Updating a legacy card replaces its static snapshot in place.
+Under **Panel → Model check**, add or update the card for the selected screen. It groups recent sessions by enabled agent, showing up to two per agent from the HUD snapshot. Click the heading to open Model check, a model to inspect its session, or **Copy ID** to copy the session ID. Legacy static cards upgrade in memory when displayed; updating a legacy card saves the live template in place.
 
-Open **Agents → Model check** in the main window or use the fingerprint icon in the HUD panel. Select an agent and session to see its logged model and recent calls, excluding child agents. When available, Codex logs also show the requested model, effort and explicit reroutes. Claude-compatible logs can identify the model named in the assistant response.
+Open **Agents → Model check** in the main window or use the fingerprint icon in the HUD panel. Select an agent and session to see its logged model and recent calls, excluding child agents. When available, Codex logs also show the requested model, effort and explicit reroutes; Claude-compatible logs can identify the model named in the assistant response.
 
-For a behavioral estimate, choose a reference set. Send each prompt unchanged in a fresh chat with the same model and tools disabled. Paste each answer and select **Check locally**. A matching last prompt with a single text reply can also be imported from the selected session.
+For a behavioral estimate, choose a reference set, copy each prompt and send it unchanged in a fresh chat with the same model and tools disabled. Paste each full answer and select **Check locally**. When the selected session's last prompt matches the current probe and has a single text reply, you can also import it directly — long sessions automatically load their tail messages, and split thinking blocks (such as in Antigravity) are ignored. For **All Families · Dubias (83)**, 1–2 prompts return a quick partial ranking, all 3 prompts compute calibrated bank probabilities, and synthetic or patterned sequences are rejected.
 
-The [offline reference sets](src/packages/app/src/model-check/vendor/NOTICE.md) cover selected GPT, Gemini and Claude variants. Scoring needs no API key and sends no prompts. Sending a prompt yourself may use quota. Unlisted models, system instructions and relays can affect results. Neither logs nor estimates prove which model weights ran on the server.
+| Reference set | Input required | Coverage |
+| --- | --- | --- |
+| `GPT · TraceOne` | 1 × 48-pair JSON | Selected GPT-5.6 to GPT-6.3 variants |
+| `Gemini · TraceOne` | 1 × 48-pair JSON | 6 Antigravity Gemini routes |
+| `All Families · Dubias (83)` | 1–3 integer sequences (calibrated at 3) | 83 models across GPT, Claude, Gemini, DeepSeek, Qwen, GLM, Kimi, Grok, MiniMax, MiMo, Seed, Step, HY4, etc. |
+| `Claude / GPT · ModelTrace` | 3 integer sequences | Selected Claude and GPT variants (GPT up to 6.2) |
+
+All scoring runs locally with no API key and sends no prompts automatically (sending prompts yourself may use quota). Unlisted models, system instructions, sampling settings and relays can affect results. Neither logs nor behavioral estimates prove which model weights ran on the server or prove account degradation. On Windows, placing the built binaries in an installed Agent HUD directory (alongside `uninstall.exe` and `agent-hud-engine.exe`) automatically enables client hooks and HUD tools. See [reference set sources & licenses](src/packages/app/src/model-check/vendor/NOTICE.md) and [build, patch & rollback notes](docs/model-check-mod.md).
 
 ## Know your token usage.
 

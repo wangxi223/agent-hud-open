@@ -1,5 +1,7 @@
 <h1 align="center">Agent HUD 0.7.11 · Model Check Mod · 模型检测修改版</h1>
 
+**[Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) tabanlı resmi olmayan sürüm.** Çoklu ajan oturum kanıtları, 4 çevrimdışı davranışsal parmak izi bankası (TraceOne, 83 modelli Dubias ve ModelTrace) ve canlı panel kartı içerir. Ayrıntılar için: [English](README.md) · [简体中文](README.zh-CN.md) · [Model Check Mod rehberi](docs/model-check-mod.md). Aşağıdaki indirme düğmeleri resmi üst projeye yönlendirir.
+
 <p align="center">
   <strong>AI ajanlarınız için tek çalışma alanı.</strong><br>
   Ekranınızda. Telefonunuzda. Bileğinizde.
