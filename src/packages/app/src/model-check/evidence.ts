@@ -1,9 +1,15 @@
 import type { SessionCall, SessionMessage } from "@agent-hud/protocol";
 
-export type Profile = "gpt" | "gemini" | "numbers";
+export type Profile = "gpt" | "gemini" | "dubias" | "numbers";
 
 export function suggestedProfile(model: string): Profile | null {
   if (/gemini/i.test(model)) return "gemini";
+  if (
+    /deepseek|kimi|glm|qwen|minimax|grok|mimo|seed|step|hy4|muse|openpangu|swe|ergo|claude-fable/i.test(
+      model,
+    )
+  )
+    return "dubias";
   if (/claude|sonnet|opus|haiku/i.test(model)) return "numbers";
   if (/gpt-/i.test(model)) return "gpt";
   return null;
@@ -35,6 +41,13 @@ export function recentModels(calls: unknown[], source: string) {
   };
 }
 
+function isThinking(message: SessionMessage) {
+  return (
+    message.kind === "thinking" ||
+    (typeof message.id === "string" && message.id.endsWith(":thinking"))
+  );
+}
+
 export function probeReply(messages: SessionMessage[], prompt: string) {
   const normalize = (s: string) => s.trim().replaceAll("\r\n", "\n");
   const last = messages.findLastIndex((m) => m.isPrompt || m.role === "user");
@@ -45,8 +58,10 @@ export function probeReply(messages: SessionMessage[], prompt: string) {
     normalize(messages[last].text ?? "") !== normalize(prompt)
   )
     return null;
-  const replies = messages
-    .slice(last + 1)
-    .filter((m) => m.role === "assistant" && m.text?.trim());
-  return replies.length === 1 && !replies[0].toolCall ? replies[0].text : null;
+  const after = messages.slice(last + 1);
+  if (after.some((m) => m.role === "assistant" && m.toolCall)) return null;
+  const replies = after.filter(
+    (m) => m.role === "assistant" && !isThinking(m) && m.text?.trim(),
+  );
+  return replies.length === 1 ? replies[0].text : null;
 }

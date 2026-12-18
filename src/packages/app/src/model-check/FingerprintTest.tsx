@@ -6,11 +6,13 @@ import { Menu, SmallButton } from "../settings/SettingsControls";
 import { probeReply, type Profile } from "./evidence";
 import type { Result } from "./score";
 import { generateChallenges } from "./vendor/challenge-browser.js";
+import { generateChallenges as generateDubiasChallenges } from "./vendor/dubias/challenge-browser.js";
 import pairs from "./vendor/probe.txt?raw";
 
 const profiles = {
   gpt: "GPT · TraceOne",
   gemini: "Gemini · TraceOne",
+  dubias: "All Families · Dubias (83)",
   numbers: "Claude / GPT · ModelTrace",
 };
 
@@ -42,15 +44,19 @@ export function FingerprintTest({
             ? t(
                 "Three number sequences. Selected Claude and GPT models through GPT-6.2.",
               )
-            : profile
-              ? profile === "gpt"
-                ? t("48 pairs. Selected GPT variants from 5.6 through 6.3.")
-                : t(
-                    "48 pairs. Six Gemini routes from the Antigravity reference set.",
-                  )
-              : t(
-                  "No matching reference set. Choose one only if the model family is supported.",
+            : profile === "dubias"
+              ? t(
+                  "One to three integer sequences. 83 models across GPT, Claude, Gemini, DeepSeek, Qwen, GLM, Kimi, Grok and more.",
                 )
+              : profile
+                ? profile === "gpt"
+                  ? t("48 pairs. Selected GPT variants from 5.6 through 6.3.")
+                  : t(
+                      "48 pairs. Six Gemini routes from the Antigravity reference set.",
+                    )
+                : t(
+                    "No matching reference set. Choose one only if the model family is supported.",
+                  )
         }
       >
         <Menu
@@ -93,7 +99,9 @@ function Probe({
   const [tasks] = useState(() =>
     profile === "numbers"
       ? generateChallenges(3)
-      : [{ id: "pairs", prompt: pairs.trim(), expected_count: 48 }],
+      : profile === "dubias"
+        ? generateDubiasChallenges(3)
+        : [{ id: "pairs", prompt: pairs.trim(), expected_count: 48 }],
   );
   const [answers, update] = useState(() => tasks.map(() => ""));
   const [copied, mark] = useState<number | null>(null);
@@ -154,7 +162,7 @@ function Probe({
                   spellCheck={false}
                   disabled={busy}
                   placeholder={
-                    profile === "numbers"
+                    profile === "numbers" || profile === "dubias"
                       ? task.expected_count + " " + t("integers from 1 to 355")
                       : t("Paste the 48 pairs as JSON")
                   }
@@ -195,11 +203,17 @@ function Probe({
         title={t("Fingerprint result")}
         subtitle={
           result?.status === "match"
-            ? result.model
+            ? result.probability != null
+              ? `${result.model} · ${(result.probability * 100).toFixed(1)}%`
+              : result.model
             : result?.status === "invalid"
-              ? t(
-                  "Check the answer format, count and ranges. Use a fresh response for each prompt.",
-                )
+              ? result.reason === "not_model"
+                ? t(
+                    "The sequence looks programmatic or sorted rather than model-generated.",
+                  )
+                : t(
+                    "Check the answer format, count and ranges. Use a fresh response for each prompt.",
+                  )
               : result?.status === "unknown"
                 ? t("Inconclusive. No candidate passed the reference checks.")
                 : result?.status === "error"
@@ -210,7 +224,24 @@ function Probe({
         }
         detail={
           result?.status === "match" ? (
-            <Pill tone="blue">{t("Estimate only")}</Pill>
+            <div className="model-check-result-detail">
+              {result.top && result.top.length > 1 && (
+                <span>
+                  {result.top
+                    .slice(1)
+                    .map((c) =>
+                      c.probability != null
+                        ? `${c.model} ${(c.probability * 100).toFixed(1)}%`
+                        : c.model,
+                    )
+                    .join(" · ")}
+                </span>
+              )}
+              {result.partial && (
+                <Pill tone="orange">{t("Partial sample")}</Pill>
+              )}
+              <Pill tone="blue">{t("Estimate only")}</Pill>
+            </div>
           ) : undefined
         }
       >
@@ -220,7 +251,12 @@ function Probe({
         <SmallButton
           onClick={() => void check()}
           variant="default"
-          disabled={busy || answers.some((a) => !a.trim())}
+          disabled={
+            busy ||
+            (profile === "dubias"
+              ? !answers.some((a) => a.trim())
+              : answers.some((a) => !a.trim()))
+          }
         >
           {t("Check locally")}
         </SmallButton>

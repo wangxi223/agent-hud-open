@@ -41,3 +41,9 @@
   max-height: 158px;
   overflow: auto;
 }
+.model-check-result-detail {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

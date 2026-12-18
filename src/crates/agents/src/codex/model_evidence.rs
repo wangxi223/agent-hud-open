@@ -64,9 +64,7 @@ mod tests {
     #[test]
     fn route_is_bound_to_the_current_request() {
         let mut live = LiveLog::default();
-        let line = |kind: &str, payload: Value| {
-            json!({"timestamp":"2026-12-18T00:00:00Z", "type":kind, "payload":payload})
-        };
+        let line = |kind: &str, payload: Value| json!({"timestamp":"2026-12-18T00:00:00Z", "type":kind, "payload":payload});
         live.codex(&line(
             "event_msg",
             json!({"type":"task_started","turn_id":"a"}),

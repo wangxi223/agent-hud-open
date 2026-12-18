@@ -2,6 +2,7 @@
 //! the tail of a compressed archive.
 use super::*;
 use crate::l10n::tr;
+use agent_hud_agents::transcript::items::LineKind;
 
 /// A row of a page as the apps read it.
 fn row(item: LineItem) -> Value {
@@ -10,7 +11,12 @@ fn row(item: LineItem) -> Value {
         let name = (!tool.name.is_empty()).then_some(tool.name);
         json!({"id":tool.id,"name":name,"arguments":tool.arguments})
     });
-    json!({"id":item.id,"parentId":item.parent,"role":item.role.as_str(),"text":item.text,"timestamp":item.timestamp,"toolCallId":item.tool_call_id,"toolCall":tool,"isPrompt":item.is_prompt})
+    let kind = match item.kind {
+        LineKind::Text => "text",
+        LineKind::Tool => "tool",
+        LineKind::Thinking => "thinking",
+    };
+    json!({"id":item.id,"parentId":item.parent,"role":item.role.as_str(),"kind":kind,"text":item.text,"timestamp":item.timestamp,"toolCallId":item.tool_call_id,"toolCall":tool,"isPrompt":item.is_prompt})
 }
 pub(crate) fn page(
     path: &Path,

@@ -9,6 +9,12 @@ Agent HUD bundles offline scoring assets from two MIT-licensed projects.
 - [ModelTrace](https://github.com/xqy2006/ModelTrace) provides
   `challenge-browser.js`, `fingerprint-core.js` and the unified reference
   bank bundled as `modeltrace.json`. See [ModelTrace-LICENSE](ModelTrace-LICENSE).
+- [Dubias](https://github.com/Ikaleio/dubias) (pinned commit `99c77bca4a9e07c9d17b9f3e44fd0c274e3356b7`,
+  reference bank built `2026-12-17T10:18:43.421Z`, 83 models) provides the
+  multi-family scorer (`vendor/dubias/shared-detector.ts`, `positional.ts`,
+  `rerank.ts`, `rerank-wasm.js`, `detector-codec.ts`, `challenge-browser.js`,
+  `fingerprint-core.js`), `bank.json` and the gzipped `shared_detector.bin.gz`
+  reference detector. See [LICENSE-Dubias](dubias/LICENSE-Dubias).
 
 ## TraceOne upstream notice
 

@@ -327,3 +327,36 @@ fn a_zcode_session_pages_its_messages_from_the_database() {
     assert_eq!(page["messages"], serde_json::json!([]));
     assert_eq!(page["messagesPending"], false);
 }
+
+#[test]
+fn antigravity_rows_expose_thinking_text_and_tool_kinds() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("transcript.jsonl");
+    let lines = [
+        json!({"type":"USER_INPUT","timestamp":"2026-12-18T10:00:00Z","user_input":"hi"}),
+        json!({"type":"PLANNER_RESPONSE","timestamp":"2026-12-18T10:00:01Z","thinking":"hmm","content":"hello","tool_calls":[{"id":"c1","name":"read_file","arguments":{"path":"a"}}]}),
+    ];
+    let text = lines
+        .iter()
+        .map(|row| format!("{row}\n"))
+        .collect::<String>();
+    fs::write(&path, text).unwrap();
+    let page = super::page(
+        &path,
+        "antigravity",
+        "antigravity:test",
+        0,
+        100,
+        false,
+        &mut compressed::Archives::default(),
+        &mut Contexts::default(),
+    )
+    .unwrap();
+    let kinds: Vec<&str> = page["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["kind"].as_str().unwrap())
+        .collect();
+    assert_eq!(kinds, vec!["thinking", "text", "tool"]);
+}
