@@ -49,15 +49,8 @@ impl Service {
             if Instant::now() >= deadline {
                 break;
             }
-            let mut candidates = crate::os::listening_ports(server.pid)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|_| !server.token.is_empty())
-                .map(|port| ("https", port, server.token.clone()))
-                .collect::<Vec<_>>();
-            if let Some((port, token)) = server.extension {
-                candidates.push(("http", port, token));
-            }
+            let ports = crate::os::listening_ports(server.pid).unwrap_or_default();
+            let candidates = candidates_for(&server, &ports);
             for (scheme, port, token) in candidates {
                 if Instant::now() >= deadline {
                     break;
@@ -84,5 +77,71 @@ impl Service {
             }
         }
         found
+    }
+}
+
+/// Candidate endpoints for one server among the `ports` it listens on:
+/// the plain HTTP port the server's own file names first (since
+/// Antigravity 2.42 it serves no HTTPS at all), then HTTPS on the
+/// others, as `conversations::doors` does, plus any explicit extension port.
+fn candidates_for(server: &running::Server, ports: &[u16]) -> Vec<(&'static str, u16, String)> {
+    let mut candidates = ports
+        .iter()
+        .copied()
+        .filter(|_| !server.token.is_empty())
+        .map(|port| {
+            if server.http == Some(port) {
+                ("http", port, server.token.clone())
+            } else {
+                ("https", port, server.token.clone())
+            }
+        })
+        .collect::<Vec<_>>();
+    candidates.sort_by_key(|(scheme, ..)| *scheme != "http");
+    if let Some((port, token)) = &server.extension {
+        candidates.push(("http", *port, token.clone()));
+    }
+    candidates
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn antigravity_242_plain_http_port_is_tried_before_https() {
+        let server = running::Server::of(7784, "tok", Some(50766));
+        assert_eq!(
+            candidates_for(&server, &[62637, 50766]),
+            vec![
+                ("http", 50766, "tok".to_owned()),
+                ("https", 62637, "tok".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn server_without_http_port_uses_https_only() {
+        let server = running::Server::of(1, "tok", None);
+        assert_eq!(
+            candidates_for(&server, &[5000, 5001]),
+            vec![
+                ("https", 5000, "tok".to_owned()),
+                ("https", 5001, "tok".to_owned()),
+            ]
+        );
+    }
+
+    #[test]
+    fn extension_port_is_appended_over_http() {
+        let mut server = running::Server::of(1, "tok", Some(50766));
+        server.extension = Some((50760, "ext".to_owned()));
+        assert_eq!(
+            candidates_for(&server, &[50766]),
+            vec![
+                ("http", 50766, "tok".to_owned()),
+                ("http", 50760, "ext".to_owned()),
+            ]
+        );
     }
 }

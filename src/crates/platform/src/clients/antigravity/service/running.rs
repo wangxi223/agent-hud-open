@@ -97,7 +97,7 @@ struct Saved {
 /// that is no longer a server here, or one whose service refuses the token;
 /// both are passed over.
 fn saved_tokens(home: &Path, env: &crate::os::Environment) -> HashMap<u32, Saved> {
-    let mut tokens = HashMap::new();
+    let mut tokens: HashMap<u32, (Option<std::time::SystemTime>, Saved)> = HashMap::new();
     for location in antigravity::AGENT.discovery.storage {
         for dir in crate::os::resolve(home, env, location) {
             let Ok(entries) = std::fs::read_dir(dir.join("daemon")) else {
@@ -105,13 +105,16 @@ fn saved_tokens(home: &Path, env: &crate::os::Environment) -> HashMap<u32, Saved
             };
             for entry in entries.flatten() {
                 let path = entry.path();
-                if path.extension().is_none_or(|ext| ext != "json")
-                    || !entry
-                        .metadata()
-                        .is_ok_and(|meta| meta.is_file() && meta.len() <= MAX_SAVED_BYTES)
-                {
+                if path.extension().is_none_or(|ext| ext != "json") {
                     continue;
                 }
+                let Ok(meta) = entry.metadata() else {
+                    continue;
+                };
+                if !meta.is_file() || meta.len() > MAX_SAVED_BYTES {
+                    continue;
+                }
+                let modified = meta.modified().ok();
                 let Some(saved) = std::fs::read(&path)
                     .ok()
                     .and_then(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
@@ -125,17 +128,26 @@ fn saved_tokens(home: &Path, env: &crate::os::Environment) -> HashMap<u32, Saved
                     !token.is_empty() && !token.bytes().any(|byte| byte.is_ascii_control())
                 });
                 if let (Some(pid), Some(token)) = (pid, token) {
-                    let http = saved["httpPort"].as_u64();
+                    let http = saved["httpPort"]
+                        .as_u64()
+                        .and_then(|port| u16::try_from(port).ok())
+                        .filter(|port| *port != 0);
                     let saved = Saved {
                         token: token.to_owned(),
-                        http: http.and_then(|port| port.try_into().ok()),
+                        http,
                     };
-                    tokens.insert(pid, saved);
+                    let replace = tokens.get(&pid).is_none_or(|(prev, _)| modified >= *prev);
+                    if replace {
+                        tokens.insert(pid, (modified, saved));
+                    }
                 }
             }
         }
     }
     tokens
+        .into_iter()
+        .map(|(pid, (_, saved))| (pid, saved))
+        .collect()
 }
 
 /// The client whose server `process` is: the desktop app, the IDE or the

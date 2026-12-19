@@ -220,3 +220,25 @@ fn homebrews_cask_cli_is_found_running_under_its_own_name() {
         Some(cask)
     );
 }
+
+#[test]
+fn parses_antigravity_242_hub_daemon_file_and_ignores_zero_http_port() {
+    let root = tempfile::tempdir().unwrap();
+    let daemon = root.path().join(".gemini/antigravity/daemon");
+    std::fs::create_dir_all(&daemon).unwrap();
+    std::fs::write(
+        daemon.join("hub_50766.json"),
+        r#"{"pid":7784,"httpsPort":0,"httpPort":50766,"lsVersion":"2.42.0","csrfToken":"saved-242","subclientType":"hub"}"#,
+    )
+    .unwrap();
+    std::fs::write(
+        daemon.join("hub_zero.json"),
+        r#"{"pid":7785,"httpsPort":0,"httpPort":0,"lsVersion":"2.42.0","csrfToken":"saved-zero","subclientType":"hub"}"#,
+    )
+    .unwrap();
+    let saved = saved_tokens(root.path(), &HashMap::new());
+    assert_eq!(saved[&7784].token, "saved-242");
+    assert_eq!(saved[&7784].http, Some(50766));
+    assert_eq!(saved[&7785].token, "saved-zero");
+    assert_eq!(saved[&7785].http, None);
+}
