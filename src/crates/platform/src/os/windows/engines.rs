@@ -85,6 +85,27 @@ pub(crate) fn bundle_path(id: &str) -> Option<PathBuf> {
     super::apps::desktop_for(&home, id).into_iter().next()
 }
 
+fn store_agy_bins(local: &Path) -> Vec<PathBuf> {
+    use std::{
+        sync::{Mutex, PoisonError},
+        time::{Duration, Instant},
+    };
+    static CACHE: Mutex<Option<(Instant, PathBuf, Vec<PathBuf>)>> = Mutex::new(None);
+    let mut guard = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some((at, cached_local, bins)) = guard.as_ref() {
+        if cached_local == local && at.elapsed() < Duration::from_secs(60) {
+            return bins.clone();
+        }
+    }
+    let bins: Vec<PathBuf> = find_store_packages(local, "")
+        .into_iter()
+        .map(|package| package.join("LocalCache/Local/agy/bin"))
+        .filter(|dir| dir.is_dir())
+        .collect();
+    *guard = Some((Instant::now(), local.to_path_buf(), bins.clone()));
+    bins
+}
+
 fn antigravity_cli_dirs(home: &Path, env: &Environment) -> Vec<PathBuf> {
     let roots = [
         local_app(home, env).join("Programs/antigravity"),
@@ -98,12 +119,7 @@ fn antigravity_cli_dirs(home: &Path, env: &Environment) -> Vec<PathBuf> {
     // what such an app writes under AppData to the package's own copy
     // (`Packages\<package>\LocalCache\Local`), while the app itself reports
     // the usual `AppData\Local\agy\bin`.
-    dirs.extend(
-        find_store_packages(&local_app(home, env), "")
-            .into_iter()
-            .map(|package| package.join("LocalCache/Local/agy/bin"))
-            .filter(|dir| dir.is_dir()),
-    );
+    dirs.extend(store_agy_bins(&local_app(home, env)));
     for root in roots {
         dirs.push(root.join("bin"));
         dirs.push(root.join("resources/app/bin"));
@@ -239,6 +255,9 @@ pub(crate) fn engine_places(
         paths.push(dir.join(format!("{name}.exe")));
         if name == "claude" {
             paths.push(dir.join("node_modules/@anthropic-ai/claude-code/bin/claude.exe"));
+        }
+        if !dir.is_dir() {
+            continue;
         }
         for ext in ["cmd", "bat"] {
             let shim = dir.join(format!("{name}.{ext}"));

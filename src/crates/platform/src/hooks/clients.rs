@@ -105,25 +105,51 @@ impl Clients {
         self.context.as_ref()
     }
     pub fn delegate(&mut self, context: InstallContext) -> Result<(), String> {
+        self.delegate_with_found(context, self.opted_in.clone(), None, true)
+    }
+    pub fn delegate_with_found(
+        &mut self,
+        context: InstallContext,
+        opted_in: Vec<String>,
+        known_found: Option<&[String]>,
+        refresh: bool,
+    ) -> Result<(), String> {
         install::canonical(&context)?;
+        self.opted_in = opted_in;
         self.context = Some(context);
-        self.refresh(None);
+        if refresh {
+            match known_found {
+                Some(sources) => self.refresh_found(sources, None),
+                None => self.refresh(None),
+            }
+        }
         Ok(())
     }
     /// Puts in, or takes out, every found client's hooks and observer. A client that fails is left out and named in
     /// the notice; the others still go in, so one broken client folder never turns the switch off (Open #16). The
     /// error is only what stops every client.
     pub fn install(&mut self, enabled: bool) -> Result<(), String> {
+        self.install_with_found(enabled, None)
+    }
+    pub fn install_with_found(
+        &mut self,
+        enabled: bool,
+        known_found: Option<&[String]>,
+    ) -> Result<(), String> {
         let context=self.context.as_ref().ok_or_else(|| tr!("This build does not install client hooks: it names no fixed program to run them, so no client settings were changed. The docs' Build from source page says why, and how to name one."))?;
         if enabled {
             install::canonical(context)?;
         }
         self.on = enabled;
+        let sources = match known_found {
+            Some(sources) => sources.to_vec(),
+            None => found(context),
+        };
         let mut errors = Vec::new();
-        for source in found(context) {
-            if observed(&source) {
+        for source in &sources {
+            if observed(source) {
                 if let Err(error) =
-                    observers::observer_plan(context, &source, enabled, self.channel.as_deref())
+                    observers::observer_plan(context, source, enabled, self.channel.as_deref())
                         .and_then(|plan| observers::apply_observer_plan(&plan))
                 {
                     errors.push(format!("{source}: {error}"));
@@ -132,8 +158,8 @@ impl Clients {
             // Removing ours stays possible everywhere, the hooks that wait
             // for the user included; adding only where the hooks can launch,
             // and an opt-in hook only once the user turned it on.
-            let hooked = !enabled || launches(&source, crate::os::OS);
-            let opted_in = self.opted_in.contains(&source);
+            let hooked = !enabled || launches(source, crate::os::OS);
+            let opted_in = self.opted_in.contains(source);
             // Ours always name this copy: one another copy put in, or one
             // older than this copy, is brought up to it, in a client that
             // asks to review changed hooks again too (Codex). Hooks already
@@ -141,15 +167,15 @@ impl Clients {
             // changes nothing triggers no review (owner, 2026-12-11).
             // Every settings file, one per profile where the client keeps
             // them: a file that cannot be changed leaves the others to go in.
-            for (flag, wanted) in flags(&source, opted_in).into_iter().filter(|_| hooked) {
-                for plan in install::install_plans(context, &source, flag, enabled && wanted) {
+            for (flag, wanted) in flags(source, opted_in).into_iter().filter(|_| hooked) {
+                for plan in install::install_plans(context, source, flag, enabled && wanted) {
                     if let Err(error) = plan.and_then(|plan| install::apply_plan(&plan)) {
                         errors.push(format!("{source}: {error}"));
                     }
                 }
             }
         }
-        self.refresh((!errors.is_empty()).then(|| errors.join("; ")));
+        self.refresh_found(&sources, (!errors.is_empty()).then(|| errors.join("; ")));
         Ok(())
     }
     /// Brings `source`'s hooks up to this copy, the ones a client keeps
@@ -241,20 +267,28 @@ impl Clients {
         errors
     }
     fn refresh(&mut self, notice: Option<String>) {
+        let sources = match self.context.as_ref() {
+            Some(context) => found(context),
+            None => Vec::new(),
+        };
+        self.refresh_found(&sources, notice);
+    }
+    fn refresh_found(&mut self, sources: &[String], notice: Option<String>) {
         self.notice = notice;
         self.rows.clear();
         let Some(context) = self.context.as_ref() else {
             return;
         };
-        for source in found(context) {
+        for source in sources {
+            let source = source.as_str();
             let mut known = false;
             let mut installed = true;
             // Ours is there but not as this copy writes it.
             let mut older = false;
             let mut error = None;
-            if observed(&source) {
+            if observed(source) {
                 known = true;
-                match observers::observer_plan(context, &source, true, self.channel.as_deref()) {
+                match observers::observer_plan(context, source, true, self.channel.as_deref()) {
                     Ok(plan) => installed &= !plan.changed,
                     Err(e) => {
                         installed = false;
@@ -262,14 +296,14 @@ impl Clients {
                     }
                 }
             }
-            let hooked = launches(&source, crate::os::OS);
-            let wanted = flags(&source, self.opted_in.contains(&source))
+            let hooked = launches(source, crate::os::OS);
+            let wanted = flags(source, self.opted_in.iter().any(|s| s == source))
                 .into_iter()
                 .filter(|(_, wanted)| *wanted && hooked);
             for (flag, _) in wanted {
                 known = true;
-                let ours = ours_in(context, &source, flag);
-                for plan in install::install_plans(context, &source, flag, true) {
+                let ours = ours_in(context, source, flag);
+                for plan in install::install_plans(context, source, flag, true) {
                     match plan {
                         Ok(plan) => {
                             installed &= !plan.changed;
@@ -284,18 +318,18 @@ impl Clients {
             }
             if !known
                 && !hooked
-                && agent_hud_agents::hooks::hooks_by_id(&source)
+                && agent_hud_agents::hooks::hooks_by_id(source)
                     .is_some_and(|hooks| !hooks.all_flags().is_empty())
             {
                 self.rows.push(json!({"source":source,"installed":false,
-                    "unsupported":true,"notice":unsupported_notice(&source)}));
+                    "unsupported":true,"notice":unsupported_notice(source)}));
                 continue;
             }
             if known {
                 // Installed hooks some clients run only after a step in the client.
                 let notice = error.or_else(|| {
                     installed
-                        .then(|| agent_hud_agents::hooks::setup_step(&source))
+                        .then(|| agent_hud_agents::hooks::setup_step(source))
                         .flatten()
                 });
                 // there, missing, or ours but older than this copy's.

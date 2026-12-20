@@ -16,6 +16,8 @@ use std::{
     time::{Duration, Instant, SystemTime},
 };
 
+mod registry;
+
 const CACHE_FILES: [&str; 4] = [
     "codex.exe",
     "codex-code-mode-host.exe",
@@ -133,9 +135,23 @@ fn complete_runtime(directory: &Path) -> bool {
 /// NUL, then the first 16 digits of the combined SHA-256. Registered package
 /// paths are versioned; file stamps avoid rereading large binaries each poll.
 fn runtime_hash(directory: &Path) -> Option<String> {
+    let cache_path = (!cfg!(test))
+        .then(|| {
+            super::home_dir().ok().map(|home| {
+                super::data_parent(&home)
+                    .join(super::DATA_FOLDER)
+                    .join("codex-runtime-hash.json")
+            })
+        })
+        .flatten();
+    runtime_hash_with_cache(directory, cache_path.as_deref())
+}
+
+fn runtime_hash_with_cache(directory: &Path, cache_path: Option<&Path>) -> Option<String> {
+    type Stamp = (u64, u64, u32);
     struct Hashed {
         directory: PathBuf,
-        stamps: Vec<(u64, SystemTime)>,
+        stamps: Vec<Stamp>,
         hash: String,
     }
     static HASH: OnceLock<Mutex<Option<Hashed>>> = OnceLock::new();
@@ -143,7 +159,16 @@ fn runtime_hash(directory: &Path) -> Option<String> {
         .iter()
         .map(|name| {
             let file = fs::metadata(directory.join(name)).ok()?;
-            (file.is_file() && file.len() > 0).then_some((file.len(), file.modified().ok()?))
+            let modified = file
+                .modified()
+                .ok()?
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .ok()?;
+            (file.is_file() && file.len() > 0).then_some((
+                file.len(),
+                modified.as_secs(),
+                modified.subsec_nanos(),
+            ))
         })
         .collect::<Option<Vec<_>>>()?;
     let mut cache = HASH
@@ -155,6 +180,45 @@ fn runtime_hash(directory: &Path) -> Option<String> {
         .filter(|found| found.directory == directory && found.stamps == stamps)
     {
         return Some(found.hash.clone());
+    }
+    let dir_key = super::comparable_folder(&directory.to_string_lossy());
+    if let Some(path) = cache_path {
+        if fs::metadata(path).is_ok_and(|meta| meta.is_file() && meta.len() <= 8 * 1024) {
+            if let Ok(saved) = fs::read(path).and_then(|bytes| {
+                serde_json::from_slice::<serde_json::Value>(&bytes).map_err(std::io::Error::other)
+            }) {
+                let saved_dir = saved["directory"].as_str().map(super::comparable_folder);
+                let saved_stamps: Option<Vec<Stamp>> =
+                    saved["stamps"].as_array().and_then(|rows| {
+                        rows.iter()
+                            .map(|row| {
+                                let arr = row.as_array()?;
+                                Some((
+                                    arr.first()?.as_u64()?,
+                                    arr.get(1)?.as_u64()?,
+                                    u32::try_from(arr.get(2)?.as_u64()?).ok()?,
+                                ))
+                            })
+                            .collect()
+                    });
+                let saved_hash = saved["hash"].as_str().filter(|hash| {
+                    hash.len() == 16 && hash.bytes().all(|byte| byte.is_ascii_hexdigit())
+                });
+                if saved_dir.as_deref() == Some(dir_key.as_str())
+                    && saved_stamps.as_deref() == Some(stamps.as_slice())
+                {
+                    if let Some(hash) = saved_hash {
+                        let hash = hash.to_owned();
+                        *cache = Some(Hashed {
+                            directory: directory.to_path_buf(),
+                            stamps,
+                            hash: hash.clone(),
+                        });
+                        return Some(hash);
+                    }
+                }
+            }
+        }
     }
     let mut combined = Sha256::new();
     let mut bytes = [0; 64 * 1024];
@@ -174,6 +238,19 @@ fn runtime_hash(directory: &Path) -> Option<String> {
         combined.update(b"\0");
     }
     let hash = format!("{:x}", combined.finalize())[..16].to_owned();
+    if let Some(path) = cache_path {
+        if let Some(parent) = path.parent() {
+            let _ = fs::create_dir_all(parent);
+        }
+        let encoded = serde_json::json!({
+            "directory": directory.to_string_lossy(),
+            "stamps": stamps.iter().map(|(len, secs, nanos)| [*len, *secs, u64::from(*nanos)]).collect::<Vec<_>>(),
+            "hash": hash,
+        });
+        if let Ok(text) = serde_json::to_vec(&encoded) {
+            let _ = fs::write(path, text);
+        }
+    }
     *cache = Some(Hashed {
         directory: directory.to_path_buf(),
         stamps,
@@ -217,6 +294,10 @@ fn registered_applications() -> Vec<PathBuf> {
 }
 
 fn query_registered_applications() -> Vec<PathBuf> {
+    registry::registered_applications().unwrap_or_else(query_registered_applications_powershell)
+}
+
+fn query_registered_applications_powershell() -> Vec<PathBuf> {
     let Some(system) = std::env::var_os("SystemRoot") else {
         return Vec::new();
     };

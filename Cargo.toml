@@ -47,3 +47,6 @@ tempfile = "3"
 # atomically (Open #51); see docs/tao-panel-patch.md.
 [patch.crates-io]
 tao = { git = "https://github.com/jazzenchen/tao", rev = "dfa92ebb8c8400e4d9a404a7bdd5a78cdfdcc890" }
+
+[profile.release]
+strip = "symbols"

@@ -122,6 +122,9 @@ impl NativePlatform {
     pub fn discover_clients(&self) -> Vec<ProviderDiscovery> {
         discovery::discover_clients(&self.home)
     }
+    pub fn discover_all(&self) -> (Vec<ProviderDiscovery>, Vec<ProviderDiscovery>) {
+        discovery::discover_all(&self.home)
+    }
     pub fn account_service(
         &self,
         data_dir: PathBuf,

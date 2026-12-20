@@ -119,3 +119,55 @@ fn expired_or_removed_registered_apps_are_queried_again() {
     assert!(absent.reusable(now + Duration::from_secs(59)));
     assert!(!absent.reusable(now + Duration::from_secs(60)));
 }
+
+#[test]
+fn registry_helpers_sort_versions_and_extract_unique_executables() {
+    let mut names = [
+        "OpenAI.Codex_26.900.1.0_x64__2p2nqsd0c76g0",
+        "OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0",
+        "OpenAI.Codex_26.1016.61520.0_x64__2p2nqsd0c76g0",
+    ];
+    names.sort_by_key(|a| std::cmp::Reverse(registry::package_version(a)));
+    assert_eq!(names[0], "OpenAI.Codex_26.1215.5372.0_x64__2p2nqsd0c76g0");
+    assert_eq!(names[1], "OpenAI.Codex_26.1016.61520.0_x64__2p2nqsd0c76g0");
+
+    let xml = r#"<Package><Applications>
+      <Application Id="App" Executable="app/ChatGPT.exe" />
+      <Application Id="Alias" Executable='APP\ChatGPT.exe' />
+      <Application Id="Runner" Executable="app/resources/codex-command-runner.exe" />
+    </Applications></Package>"#;
+    assert_eq!(
+        registry::manifest_executables(xml),
+        vec!["app/ChatGPT.exe", "app/resources/codex-command-runner.exe"]
+    );
+}
+
+#[test]
+fn runtime_hash_persists_to_disk_and_invalidates_on_change() {
+    let root = tempfile::tempdir().unwrap();
+    let resources = root.path().join("resources");
+    for name in CACHE_FILES {
+        file(&resources.join(name));
+    }
+    let cache = root.path().join("cache/codex-runtime-hash.json");
+    let first = runtime_hash_with_cache(&resources, Some(&cache)).unwrap();
+    assert_eq!(first, "6128ded9feafc5e2");
+    assert!(cache.is_file());
+
+    // Tamper the cached hash in place with matching stamps: a warm lookup must reuse disk cache.
+    let mut saved: serde_json::Value = serde_json::from_slice(&fs::read(&cache).unwrap()).unwrap();
+    saved["hash"] = serde_json::json!("0011223344556677");
+    fs::write(&cache, serde_json::to_vec(&saved).unwrap()).unwrap();
+    // Use a different spelling/directory case to prove comparable_folder matches.
+    let other_case = PathBuf::from(resources.to_string_lossy().to_uppercase());
+    assert_eq!(
+        runtime_hash_with_cache(&other_case, Some(&cache)).as_deref(),
+        Some("0011223344556677")
+    );
+
+    // Changing a binary's length invalidates both memory and disk caches.
+    fs::write(resources.join("codex.exe"), b"changed executable bytes").unwrap();
+    let updated = runtime_hash_with_cache(&resources, Some(&cache)).unwrap();
+    assert_ne!(updated, "0011223344556677");
+    assert_ne!(updated, first);
+}

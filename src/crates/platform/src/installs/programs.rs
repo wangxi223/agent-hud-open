@@ -195,12 +195,22 @@ fn looked_for(home: &Path, env: &Environment, name: &str, shell: &[PathBuf]) -> 
     let env = &env;
     // The host's own places, and which of them an app carries inside itself.
     let (places, carried) = os::engine_places(home, env, name);
+    let mut seen_keys = std::collections::HashSet::<String>::new();
+    let mut dir_exists = std::collections::HashMap::<PathBuf, bool>::new();
     let mut take = |path: PathBuf, source: Option<Source>, seen: bool| {
         let out = &mut out;
-        if out.looked.iter().any(|looked| same_path(looked, &path)) {
+        if !seen_keys.insert(os::path_key(&path)) {
             return;
         }
         out.looked.push(path.clone());
+        let parent_ok = path.parent().is_none_or(|dir| {
+            *dir_exists
+                .entry(dir.to_path_buf())
+                .or_insert_with(|| dir.is_dir())
+        });
+        if !parent_ok {
+            return;
+        }
         if os::engine_executable(&path) {
             if is_client(name, &path) {
                 let source = source.unwrap_or_else(|| source_of(&path, &path_dirs, &carried));

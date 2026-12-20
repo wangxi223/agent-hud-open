@@ -79,6 +79,7 @@ pub struct Runtime {
     core: AgentHudCore,
     platform: NativePlatform,
     discover_host: bool,
+    discovered_providers: Vec<String>,
     /// The count of shell `PATH` reads the client list was last made with
     /// (`installs::shell_path_reads`).
     path_reads: u64,
@@ -130,8 +131,14 @@ impl Runtime {
         agent_hud_platform::brand::declare_versions();
         agent_hud_platform::installs::set_program_paths(core.program_paths());
         agent_hud_platform::installs::set_application_paths(core.application_paths());
-        core.set_provider_discovery(platform.discover_providers());
-        core.set_client_discovery(platform.discover_clients());
+        let (providers, clients) = platform.discover_all();
+        let discovered_providers: Vec<String> = providers
+            .iter()
+            .filter(|p| p.installed || p.configured || p.usage)
+            .map(|p| p.id.clone())
+            .collect();
+        core.set_provider_discovery(providers);
+        core.set_client_discovery(clients);
         routes::follow(&mut core);
         core.set_claude_desktop_bases(platform.claude_desktop_bases());
         core.set_own_list_places(platform.own_list_places());
@@ -161,6 +168,7 @@ impl Runtime {
             core,
             platform,
             discover_host: true,
+            discovered_providers,
             path_reads: installs::shell_path_reads(),
             changes,
             accounts,
@@ -186,6 +194,7 @@ impl Runtime {
             core,
             platform,
             discover_host: false,
+            discovered_providers: Vec::new(),
             path_reads: 0,
             changes,
             accounts: None,
@@ -242,12 +251,12 @@ impl Runtime {
             canonical_executable: Some(canonical_executable),
         };
         let mut hooks = self.hooks.lock().unwrap_or_else(PoisonError::into_inner);
-        // Nothing is in yet, so this only says which opt-in hooks go in.
-        hooks.set_opted_in(self.core.opt_in_approvals())?;
-        hooks.delegate_owner(context)?;
-        if self.core.client_hooks_enabled() {
-            hooks.set_enabled(true)?;
-        }
+        hooks.delegate_at_launch(
+            context,
+            self.core.opt_in_approvals(),
+            self.core.client_hooks_enabled(),
+            &self.discovered_providers,
+        )?;
         Ok(())
     }
     /// Whether the agent `id` is on: any of its clients' switches.

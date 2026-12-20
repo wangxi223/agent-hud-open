@@ -122,6 +122,27 @@ impl Hooks {
     pub fn delegate_owner(&mut self, context: InstallContext) -> Result<(), String> {
         self.clients.delegate(context)
     }
+    pub fn delegate_at_launch(
+        &mut self,
+        context: InstallContext,
+        opted_in: Vec<String>,
+        enabled: bool,
+        known_found: &[String],
+    ) -> Result<(), String> {
+        self.clients
+            .delegate_with_found(context, opted_in, Some(known_found), !enabled)?;
+        if enabled {
+            let previous = self.is_listening();
+            self.configure(true)?;
+            if let Err(error) = self.clients.install_with_found(true, Some(known_found)) {
+                if !previous {
+                    let _ = self.configure(false);
+                }
+                return Err(error);
+            }
+        }
+        Ok(())
+    }
     /// The clients whose opt-in approval hooks the user turned on.
     pub fn opted_in(&self) -> Vec<String> {
         self.clients.opted_in().to_vec()

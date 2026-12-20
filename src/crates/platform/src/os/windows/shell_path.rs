@@ -105,9 +105,13 @@ pub(super) fn expanded(text: &str, env: &Environment) -> String {
     out
 }
 
+/// Normalized map/set key matching [`same_path`].
+pub(crate) fn path_key(path: &std::path::Path) -> String {
+    path.to_string_lossy().replace('/', "\\").to_lowercase()
+}
+
 /// Whether two paths name the same place, as this host reads names: either
 /// slash, in any case.
 pub(crate) fn same_path(a: &std::path::Path, b: &std::path::Path) -> bool {
-    let text = |path: &std::path::Path| path.to_string_lossy().replace('/', "\\").to_lowercase();
-    text(a) == text(b)
+    path_key(a) == path_key(b)
 }

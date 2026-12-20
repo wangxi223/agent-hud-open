@@ -304,6 +304,11 @@ pub(super) fn numeric_order(a: &str, b: &str) -> std::cmp::Ordering {
     left.len().cmp(&right.len())
 }
 
+/// Normalized map/set key matching [`same_path`].
+pub(crate) fn path_key(path: &Path) -> String {
+    path.to_string_lossy().into_owned()
+}
+
 /// Whether two paths name the same place, as this host reads names.
 pub(crate) fn same_path(a: &Path, b: &Path) -> bool {
     a == b

@@ -74,6 +74,7 @@ impl Runtime {
             core,
             platform,
             discover_host: false,
+            discovered_providers: Vec::new(),
             path_reads: 0,
             changes: FileChanges::new(&[]),
             accounts: None,

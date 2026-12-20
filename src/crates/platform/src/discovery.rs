@@ -5,6 +5,26 @@ use agent_hud_core::ProviderDiscovery;
 use serde_json::Value;
 use std::{collections::HashMap, fs, path::Path};
 
+#[derive(Default)]
+struct Cache {
+    programs: HashMap<String, crate::installs::Programs>,
+    apps: HashMap<String, crate::installs::Application>,
+}
+
+pub(super) fn discover_all(home: &Path) -> (Vec<ProviderDiscovery>, Vec<ProviderDiscovery>) {
+    let environment = std::env::vars().collect::<HashMap<_, _>>();
+    let mut cache = Cache::default();
+    let providers = ALL
+        .iter()
+        .map(|agent| look_for(agent.id, agent.discovery, home, &environment, &mut cache))
+        .collect();
+    let clients = agent_hud_agents::split::all()
+        .flat_map(|clients| clients.iter())
+        .map(|client| look_for(client.id, client.discovery, home, &environment, &mut cache))
+        .collect();
+    (providers, clients)
+}
+
 pub(super) fn discover(home: &Path) -> Vec<ProviderDiscovery> {
     let environment = std::env::vars().collect::<HashMap<_, _>>();
     discover_at(home, &environment)
@@ -13,8 +33,9 @@ pub(super) fn discover(home: &Path) -> Vec<ProviderDiscovery> {
 /// Explicit inputs also allow isolated fixture verification without changing HOME.
 /// Each client's descriptor says where to look (`Agent::discovery`).
 pub fn discover_at(home: &Path, env: &HashMap<String, String>) -> Vec<ProviderDiscovery> {
+    let mut cache = Cache::default();
     ALL.iter()
-        .map(|agent| look_for(agent.id, agent.discovery, home, env))
+        .map(|agent| look_for(agent.id, agent.discovery, home, env, &mut cache))
         .collect()
 }
 
@@ -27,9 +48,10 @@ pub(super) fn discover_clients(home: &Path) -> Vec<ProviderDiscovery> {
 }
 
 pub fn discover_clients_at(home: &Path, env: &HashMap<String, String>) -> Vec<ProviderDiscovery> {
+    let mut cache = Cache::default();
     agent_hud_agents::split::all()
         .flat_map(|clients| clients.iter())
-        .map(|client| look_for(client.id, client.discovery, home, env))
+        .map(|client| look_for(client.id, client.discovery, home, env, &mut cache))
         .collect()
 }
 
@@ -41,6 +63,7 @@ fn look_for(
     discovery: &agent_hud_agents::Discovery,
     home: &Path,
     env: &HashMap<String, String>,
+    cache: &mut Cache,
 ) -> ProviderDiscovery {
     let look = Looking { home, env };
     let found = &mut ProviderDiscovery {
@@ -96,7 +119,10 @@ fn look_for(
     // name (the Antigravity IDE's `agy`) is not the client.
     use crate::installs::Source;
     if discovery.commands.iter().any(|name| {
-        let look = crate::installs::programs(home, env, name);
+        let look = cache
+            .programs
+            .entry((*name).to_owned())
+            .or_insert_with(|| crate::installs::programs(home, env, name));
         !look.seen.is_empty()
             || look
                 .found
@@ -105,11 +131,18 @@ fn look_for(
     }) {
         mark(found, "installed", "executable");
     }
-    if !found.installed
-        && crate::installs::client_application(home, env, id, discovery.apps, discovery.bundles)
-            .found
-    {
-        mark(found, "installed", "desktop-application");
+    if !found.installed {
+        let key = format!(
+            "{id}|{}|{}",
+            discovery.apps.join(","),
+            discovery.bundles.join(",")
+        );
+        let app = cache.apps.entry(key).or_insert_with(|| {
+            crate::installs::client_application(home, env, id, discovery.apps, discovery.bundles)
+        });
+        if app.found {
+            mark(found, "installed", "desktop-application");
+        }
     }
     if discovery
         .credentials_env
