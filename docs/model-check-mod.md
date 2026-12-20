@@ -1,6 +1,6 @@
-# Agent HUD 0.7.11 · 模型检测修改版
+# Agent HUD 0.7.13 · 模型检测修改版
 
-本分支基于 Agent HUD 0.7.11 的公开源码，属于非官方修改版。主窗口侧栏显示「模型检测修改版」。官方安装包不包含此功能。源码构建不含官方自动更新和发行版专有的 Web Remote 服务。
+本分支基于 Agent HUD 0.7.13 的公开源码，属于非官方修改版。主窗口侧栏显示「模型检测修改版」。官方安装包不包含此功能。源码构建不含官方自动更新和发行版专有的 Web Remote 服务。
 
 ## 怎么看检测结果
 
@@ -33,10 +33,11 @@ pnpm run build:windows -- --bundle
 
 Windows 安装包输出到 `target/release/bundle/nsis`。打开程序后确认侧栏有修改版标识，检测页能切换会话和指纹参考库。可用 `--demo` 启动独立的演示实例检查界面。第三方指纹库的来源和许可证见 [NOTICE](../src/packages/app/src/model-check/vendor/NOTICE.md)。
 
-## 已安装 0.7.11 时使用本地 x64 补丁
+## 在 Windows x64 上更新已安装的修改版
 
-本地补丁 `Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip` 仅供已安装 Windows x64 0.7.11 的用户使用。它包含修改版桌面程序、引擎和 GNU 构建所需的 WebView2 加载器。文件未使用官方签名。请保留安装目录中原有的 MCP、ACP 等辅助程序。
+本地补丁 `Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip` 用于从 0.7.11 修改版升级或更新现有 0.7.13 安装。补丁未使用官方签名。全新安装请使用完整安装包。保留安装目录中原有的 MCP、ACP、卸载程序和 WebView2 加载器。
 
-- 先退出 Agent HUD，备份安装目录里的原版文件和用户目录下的 `.agenthud/data`。如已有同名 DLL，也请备份。
-- 将补丁里的 `Agent HUD.exe`、`agent-hud-engine.exe` 和 `WebView2Loader.dll` 复制到原安装目录，重新启动。修改版继续使用原来的设置和会话索引。当程序位于已安装目录（同级存在 `uninstall.exe` 与 `agent-hud-engine.exe`）时，会自动启用客户端回调（钩子）与 HUD 工具安装；若替换期间 Codex 正在运行，请重启 Codex 或新建 Codex 会话以重新连接 HUD 工具。
+- 先退出 Agent HUD，备份安装目录里的桌面程序、引擎和用户目录下的 `.agenthud/data`。
+- 仅替换 `Agent HUD.exe` 和 `agent-hud-engine.exe`。GNU 版本需要 `WebView2Loader.dll`，仅在安装目录缺少它时从 GNU 补丁中补入。
+- 重新启动并检查版本号和「模型检测」入口。修改版继续使用原来的设置和会话索引。当程序位于已安装目录（同级存在 `uninstall.exe` 与 `agent-hud-engine.exe`）时，会自动启用客户端回调（钩子）与 HUD 工具安装。若运行中的 Codex 未重新连接 HUD 工具，可重启 Codex 或新建会话。
 - 回退时退出程序，恢复原版桌面程序和引擎，并将 DLL 恢复到修改前的状态。如果主动保存过新版卡片，可以恢复原来的 `presentation.json`。保留当前会话数据库，避免丢失安装之后的记录。

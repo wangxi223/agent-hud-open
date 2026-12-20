@@ -50,22 +50,10 @@ impl Service {
                 break;
             }
             let ports = crate::os::listening_ports(server.pid).unwrap_or_default();
-            let candidates = candidates_for(&server, &ports);
-            for (scheme, port, token) in candidates {
+            for endpoint in candidates(&server, &ports) {
                 if Instant::now() >= deadline {
                     break;
                 }
-                let Ok(mut csrf) = HeaderValue::from_str(&token) else {
-                    continue;
-                };
-                csrf.set_sensitive(true);
-                let endpoint = Endpoint {
-                    scheme,
-                    port,
-                    pid: server.pid,
-                    csrf,
-                    client: server.client,
-                };
                 let handshake = json!({"metadata":{"ideName":"antigravity","extensionName":"antigravity","locale":"en","ideVersion":"unknown"}});
                 if self
                     .send(&endpoint, "GetUserStatus", &handshake)
@@ -80,28 +68,46 @@ impl Service {
     }
 }
 
-/// Candidate endpoints for one server among the `ports` it listens on:
-/// the plain HTTP port the server's own file names first (since
-/// Antigravity 2.42 it serves no HTTPS at all), then HTTPS on the
-/// others, as `conversations::doors` does, plus any explicit extension port.
-fn candidates_for(server: &running::Server, ports: &[u16]) -> Vec<(&'static str, u16, String)> {
-    let mut candidates = ports
-        .iter()
-        .copied()
-        .filter(|_| !server.token.is_empty())
-        .map(|port| {
-            if server.http == Some(port) {
-                ("http", port, server.token.clone())
-            } else {
-                ("https", port, server.token.clone())
-            }
-        })
-        .collect::<Vec<_>>();
-    candidates.sort_by_key(|(scheme, ..)| *scheme != "http");
-    if let Some((port, token)) = &server.extension {
-        candidates.push(("http", *port, token.clone()));
+fn endpoint(
+    server: &running::Server,
+    scheme: &'static str,
+    port: u16,
+    token: &str,
+) -> Option<Endpoint> {
+    if token.is_empty() {
+        return None;
     }
-    candidates
+    let mut csrf = HeaderValue::from_str(token).ok()?;
+    csrf.set_sensitive(true);
+    Some(Endpoint {
+        scheme,
+        port,
+        pid: server.pid,
+        csrf,
+        client: server.client,
+    })
+}
+
+/// The 2.42 desktop Hub can serve HTTP alone. Use the daemon's HTTP port
+/// only if this process owns it. Other listeners still require TLS.
+pub(super) fn doors(server: &running::Server, ports: &[u16]) -> Vec<Endpoint> {
+    let (plain, others): (Vec<u16>, Vec<u16>) =
+        ports.iter().partition(|port| server.http == Some(**port));
+    let plain = plain
+        .into_iter()
+        .filter_map(|port| endpoint(server, "http", port, &server.token));
+    let others = others
+        .into_iter()
+        .filter_map(|port| endpoint(server, "https", port, &server.token));
+    plain.chain(others).collect()
+}
+
+fn candidates(server: &running::Server, ports: &[u16]) -> Vec<Endpoint> {
+    let mut found = doors(server, ports);
+    if let Some((port, token)) = &server.extension {
+        found.extend(endpoint(server, "http", *port, token));
+    }
+    found
 }
 
 #[cfg(test)]
@@ -109,39 +115,46 @@ mod tests {
     use super::*;
 
     #[test]
-    fn antigravity_242_plain_http_port_is_tried_before_https() {
-        let server = running::Server::of(7784, "tok", Some(50766));
+    fn owned_http_precedes_tls_and_extension_uses_its_own_token() {
+        let mut server = running::Server::of(7, "hub", Some(50766));
+        server.extension = Some((50760, "ext".into()));
+        let endpoints = candidates(&server, &[62637, 50766]);
+        let routes = endpoints
+            .iter()
+            .map(|e| (e.scheme, e.port, e.csrf.to_str().unwrap()))
+            .collect::<Vec<_>>();
         assert_eq!(
-            candidates_for(&server, &[62637, 50766]),
-            vec![
-                ("http", 50766, "tok".to_owned()),
-                ("https", 62637, "tok".to_owned()),
+            routes,
+            [
+                ("http", 50766, "hub"),
+                ("https", 62637, "hub"),
+                ("http", 50760, "ext"),
             ]
         );
+        assert!(endpoints.iter().all(|e| e.csrf.is_sensitive()));
     }
 
     #[test]
     fn server_without_http_port_uses_https_only() {
         let server = running::Server::of(1, "tok", None);
-        assert_eq!(
-            candidates_for(&server, &[5000, 5001]),
-            vec![
-                ("https", 5000, "tok".to_owned()),
-                ("https", 5001, "tok".to_owned()),
-            ]
-        );
+        let endpoints = candidates(&server, &[5000, 5001]);
+        assert_eq!(endpoints.len(), 2);
+        assert!(endpoints.iter().all(|e| e.scheme == "https"));
     }
 
     #[test]
-    fn extension_port_is_appended_over_http() {
-        let mut server = running::Server::of(1, "tok", Some(50766));
-        server.extension = Some((50760, "ext".to_owned()));
-        assert_eq!(
-            candidates_for(&server, &[50766]),
-            vec![
-                ("http", 50766, "tok".to_owned()),
-                ("http", 50760, "ext".to_owned()),
-            ]
-        );
+    fn hub_without_https_and_older_extension_servers() {
+        let mut server = running::Server::of(7, "hub", Some(54335));
+        let hub = candidates(&server, &[54335]);
+        assert_eq!(hub.len(), 1);
+        assert_eq!((hub[0].scheme, hub[0].port), ("http", 54335));
+        assert_eq!(hub[0].csrf, "hub");
+        assert!(hub[0].csrf.is_sensitive());
+        assert!(candidates(&server, &[]).is_empty());
+        server.extension = Some((5678, "extension".into()));
+        let old = candidates(&server, &[1234]);
+        assert_eq!((old[0].scheme, old[0].port), ("https", 1234));
+        assert_eq!((old[1].scheme, old[1].port), ("http", 5678));
+        assert_eq!(old[1].csrf, "extension");
     }
 }

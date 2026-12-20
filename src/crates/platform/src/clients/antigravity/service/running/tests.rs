@@ -222,6 +222,32 @@ fn homebrews_cask_cli_is_found_running_under_its_own_name() {
 }
 
 #[test]
+fn newest_daemon_record_wins_for_a_reused_pid() {
+    use std::time::{Duration, UNIX_EPOCH};
+
+    let root = tempfile::tempdir().unwrap();
+    let daemon = root.path().join(".gemini/antigravity/daemon");
+    std::fs::create_dir_all(&daemon).unwrap();
+    let records = [daemon.join("a.json"), daemon.join("b.json")];
+    for (path, token, port) in [(&records[0], "a", 5678), (&records[1], "b", 6789)] {
+        let data = serde_json::json!({"pid": 7, "csrfToken": token, "httpPort": port});
+        std::fs::write(path, data.to_string()).unwrap();
+    }
+    // Reverse the timestamps, so directory order alone cannot pass both cases.
+    for (newest, token, port) in [(0, "a", 5678), (1, "b", 6789)] {
+        for (i, path) in records.iter().enumerate() {
+            let file = std::fs::OpenOptions::new().write(true).open(path).unwrap();
+            let offset = if i == newest { 100 } else { 0 };
+            file.set_modified(UNIX_EPOCH + Duration::from_secs(1_700_000_000 + offset))
+                .unwrap();
+        }
+        let saved = saved_tokens(root.path(), &HashMap::new());
+        assert_eq!(saved[&7].token, token);
+        assert_eq!(saved[&7].http, Some(port));
+    }
+}
+
+#[test]
 fn parses_antigravity_242_hub_daemon_file_and_ignores_zero_http_port() {
     let root = tempfile::tempdir().unwrap();
     let daemon = root.path().join(".gemini/antigravity/daemon");

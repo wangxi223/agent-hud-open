@@ -38,6 +38,7 @@ export default function NativeHUDSurface({
   monitors,
   botDirections,
   glowHidden,
+  hudVisible,
   action,
   updateConfig,
   demo = false,
@@ -53,6 +54,7 @@ export default function NativeHUDSurface({
   monitors: NativeHUDMonitor[];
   botDirections?: Record<string, Direction>;
   glowHidden?: boolean;
+  hudVisible?: boolean;
   action: (
     method: NativeMethod,
     params?: Record<string, unknown>,
@@ -167,6 +169,7 @@ export default function NativeHUDSurface({
     monitors[0]?.screenId === screenId;
   const guide = useHUDGuide({
     active: primary,
+    hudVisible,
     snapshot,
     config,
     update: updateConfig,

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag to create or update (e.g. v0.7.11-model-check-mod.1)'
+        description: 'Release tag to create or update (e.g. v0.7.13-model-check-mod.1)'
         required: true
-        default: 'v0.7.11-model-check-mod.1'
+        default: 'v0.7.13-model-check-mod.1'
       prerelease:
         description: 'Mark GitHub Release as pre-release'
         type: boolean
@@ -77,7 +77,7 @@ jobs:
           $bundle = 'target/release/bundle/nsis'
           $installers = @(Get-ChildItem "$bundle/*-setup.exe")
           if ($installers.Count -ne 1) { throw "Expected one NSIS installer in $bundle, found $($installers.Count)" }
-          $installerDest = Join-Path $outDir 'Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe'
+          $installerDest = Join-Path $outDir 'Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe'
           Copy-Item -LiteralPath $installers[0].FullName -Destination $installerDest -Force
 
           $desktopExe = 'target/release/Agent HUD.exe'
@@ -93,7 +93,7 @@ jobs:
             Copy-Item -LiteralPath 'target/release/WebView2Loader.dll' -Destination $patchStage -Force
           }
 
-          $patchZip = Join-Path $outDir 'Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip'
+          $patchZip = Join-Path $outDir 'Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip'
           Compress-Archive -Path "$patchStage\*" -DestinationPath $patchZip -Force
           Remove-Item -LiteralPath $patchStage -Recurse -Force
 
@@ -120,13 +120,13 @@ jobs:
           $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
 
           $notes = @'
-          ## Agent HUD 0.7.11 · 模型检测修改版 (__TAG__)
+          ## Agent HUD 0.7.13 · 模型检测修改版 (__TAG__)
 
-          基于 [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) 的非官方 Windows x64 构建（GitHub Actions `windows-latest` MSVC 构建，未代码签名）。
+          基于 [Agent HUD 0.7.13](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.13) 的非官方 Windows x64 构建（GitHub Actions `windows-latest` MSVC 构建，未代码签名）。
 
           ### 下载说明
-          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe`** (__INSTALLER_MB__ MB)：完整 Windows NSIS 安装包，适合全新安装或覆盖升级。
-          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip`** (__PATCH_MB__ MB)：面向已安装原版 Agent HUD 0.7.11 用户的精简覆盖补丁（含 `Agent HUD.exe` 与 `agent-hud-engine.exe`；覆盖前请先退出原程序并备份原文件，详见 [docs/model-check-mod.md](https://github.com/__REPO__/blob/__TAG__/docs/model-check-mod.md)）。
+          - **`Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe`** (__INSTALLER_MB__ MB)：完整 Windows NSIS 安装包，适合全新安装或覆盖升级。
+          - **`Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip`** (__PATCH_MB__ MB)：面向已安装原版 Agent HUD 0.7.13 用户的精简覆盖补丁（含 `Agent HUD.exe` 与 `agent-hud-engine.exe`；覆盖前请先退出原程序并备份原文件，详见 [docs/model-check-mod.md](https://github.com/__REPO__/blob/__TAG__/docs/model-check-mod.md)）。
           - **`SHA256SUMS.txt`** / **`provenance.json`**：文件校验和与构建溯源信息。
 
           > **提示**：由于未购买官方代码签名证书，Windows SmartScreen 可能会提示未知发布者，请核对下方 SHA-256 后自行决定是否运行。本版本不含官方自动更新与发行版专有的 Web Remote 服务。
@@ -165,10 +165,10 @@ jobs:
           $notes | Set-Content -Path (Join-Path $outDir 'RELEASE_NOTES.md') -Encoding utf8NoBOM
       - uses: actions/upload-artifact@v4
         with:
-          name: agent-hud-0.7.11-model-check-mod-windows-x64
+          name: agent-hud-0.7.13-model-check-mod-windows-x64
           path: |
-            release-assets/Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe
-            release-assets/Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip
+            release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe
+            release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip
             release-assets/SHA256SUMS.txt
             release-assets/provenance.json
           if-no-files-found: error
@@ -182,10 +182,10 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           $tag = if ($env:EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_TAG } else { $env:REF_NAME }
-          $title = "Agent HUD 0.7.11 · Model Check Mod ($tag)"
+          $title = "Agent HUD 0.7.13 · Model Check Mod ($tag)"
           $assets = @(
-            'release-assets/Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe',
-            'release-assets/Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip',
+            'release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe',
+            'release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip',
             'release-assets/SHA256SUMS.txt',
             'release-assets/provenance.json'
           )
