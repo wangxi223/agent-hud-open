@@ -81,7 +81,9 @@ jobs:
           Copy-Item -LiteralPath $installers[0].FullName -Destination $installerDest -Force
 
           $desktopExe = 'target/release/Agent HUD.exe'
-          $engineExe = 'target/release/agent-hud-engine.exe'
+          # package-resources.mjs stages the exact engine bundled by Tauri here,
+          # even when Cargo builds under target/<triple>/release.
+          $engineExe = 'src/apps/desktop/src-tauri/resources/agent-hud-engine.exe'
           if (-not (Test-Path -LiteralPath $desktopExe)) { throw "Missing $desktopExe" }
           if (-not (Test-Path -LiteralPath $engineExe)) { throw "Missing $engineExe" }
 
@@ -89,13 +91,16 @@ jobs:
           New-Item -ItemType Directory -Force $patchStage | Out-Null
           Copy-Item -LiteralPath $desktopExe -Destination $patchStage -Force
           Copy-Item -LiteralPath $engineExe -Destination $patchStage -Force
+          $vendor = 'src/packages/app/src/model-check/vendor'
+          Copy-Item -LiteralPath 'LICENSE', 'docs/model-check-mod.md', "$vendor/NOTICE.md", "$vendor/LICENSE-TraceOne", "$vendor/ModelTrace-LICENSE" -Destination $patchStage
+          New-Item -ItemType Directory -Path "$patchStage/dubias" | Out-Null
+          Copy-Item -LiteralPath "$vendor/dubias/LICENSE-Dubias" -Destination "$patchStage/dubias"
           if (Test-Path -LiteralPath 'target/release/WebView2Loader.dll') {
             Copy-Item -LiteralPath 'target/release/WebView2Loader.dll' -Destination $patchStage -Force
           }
 
           $patchZip = Join-Path $outDir 'Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip'
           Compress-Archive -Path "$patchStage\*" -DestinationPath $patchZip -Force
-          Remove-Item -LiteralPath $patchStage -Recurse -Force
 
           $revision = git rev-parse HEAD
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
@@ -120,13 +125,13 @@ jobs:
           $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
 
           $notes = @'
-          ## Agent HUD 0.7.13 · 模型检测修改版 (__TAG__)
+          ## 0.7.13 模型检测修改版
 
           基于 [Agent HUD 0.7.13](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.13) 的非官方 Windows x64 构建（GitHub Actions `windows-latest` MSVC 构建，未代码签名）。
 
           ### 下载说明
           - **`Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe`** (__INSTALLER_MB__ MB)：完整 Windows NSIS 安装包，适合全新安装或覆盖升级。
-          - **`Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip`** (__PATCH_MB__ MB)：面向已安装原版 Agent HUD 0.7.13 用户的精简覆盖补丁（含 `Agent HUD.exe` 与 `agent-hud-engine.exe`；覆盖前请先退出原程序并备份原文件，详见 [docs/model-check-mod.md](https://github.com/__REPO__/blob/__TAG__/docs/model-check-mod.md)）。
+          - **`Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip`** (__PATCH_MB__ MB) 适合从 0.7.11 修改版升级或更新现有 0.7.13 安装。退出程序并备份后，仅替换 `Agent HUD.exe` 和 `agent-hud-engine.exe`。详见[补丁与回退说明](https://github.com/__REPO__/blob/__TAG__/docs/model-check-mod.md)。
           - **`SHA256SUMS.txt`** / **`provenance.json`**：文件校验和与构建溯源信息。
 
           > **提示**：由于未购买官方代码签名证书，Windows SmartScreen 可能会提示未知发布者，请核对下方 SHA-256 后自行决定是否运行。本版本不含官方自动更新与发行版专有的 Web Remote 服务。
@@ -182,7 +187,7 @@ jobs:
           REF_NAME: ${{ github.ref_name }}
         run: |
           $tag = if ($env:EVENT_NAME -eq 'workflow_dispatch') { $env:INPUT_TAG } else { $env:REF_NAME }
-          $title = "Agent HUD 0.7.13 · Model Check Mod ($tag)"
+          $title = '0.7.13 模型检测修改版'
           $assets = @(
             'release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64-setup.exe',
             'release-assets/Agent-HUD-0.7.13-Model-Check-Mod-Windows-x64.zip',
