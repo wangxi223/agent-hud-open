@@ -46,6 +46,10 @@ pub(crate) use process::{
     codex_cli_on_port, parent_processes, process_runs, process_stamp, process_start, terminal_io,
 };
 pub(crate) use shell_path::{path_key, same_path, shell_reading};
+pub(crate) fn forget_caches() {
+    engines::clear_store_agy_cache();
+    codex::clear_registered_cache();
+}
 pub(crate) use shims::engine_command;
 /// No application bundles here: an MCP call is matched by its own parent.
 pub(crate) fn app_ancestors(_pid: u32) -> Vec<u32> {

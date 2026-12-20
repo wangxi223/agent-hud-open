@@ -171,11 +171,8 @@ impl Runtime {
         // or credentials.
         let reads = agent_hud_platform::installs::shell_path_reads();
         let path_read = std::mem::replace(&mut self.path_reads, reads) != reads;
-        if (method == "refresh" || path_read) && self.discover_host {
-            self.core
-                .set_provider_discovery(self.platform.discover_providers());
-            self.core
-                .set_client_discovery(self.platform.discover_clients());
+        if method == "refresh" || path_read {
+            self.discover_host_clients();
         }
         let result = self.core.request(method, params)?;
         Ok(self.decorate_snapshot(result, true))

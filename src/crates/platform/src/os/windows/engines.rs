@@ -85,13 +85,23 @@ pub(crate) fn bundle_path(id: &str) -> Option<PathBuf> {
     super::apps::desktop_for(&home, id).into_iter().next()
 }
 
+static STORE_AGY_BINS: std::sync::Mutex<Option<(std::time::Instant, PathBuf, Vec<PathBuf>)>> =
+    std::sync::Mutex::new(None);
+
+pub(super) fn clear_store_agy_cache() {
+    *STORE_AGY_BINS
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = None;
+}
+
 fn store_agy_bins(local: &Path) -> Vec<PathBuf> {
     use std::{
-        sync::{Mutex, PoisonError},
+        sync::PoisonError,
         time::{Duration, Instant},
     };
-    static CACHE: Mutex<Option<(Instant, PathBuf, Vec<PathBuf>)>> = Mutex::new(None);
-    let mut guard = CACHE.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut guard = STORE_AGY_BINS
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     if let Some((at, cached_local, bins)) = guard.as_ref() {
         if cached_local == local && at.elapsed() < Duration::from_secs(60) {
             return bins.clone();

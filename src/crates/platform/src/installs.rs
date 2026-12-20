@@ -91,6 +91,7 @@ pub struct Given {
 /// the person's shell once (Windows reads the registry), so it is for
 /// launch, "Check again" and a changed setting, never a timer.
 pub fn refresh() {
+    os::forget_caches();
     programs::read_shell();
     versions::forget();
 }

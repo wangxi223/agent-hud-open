@@ -204,9 +204,10 @@ fn looked_for(home: &Path, env: &Environment, name: &str, shell: &[PathBuf]) -> 
         }
         out.looked.push(path.clone());
         let parent_ok = path.parent().is_none_or(|dir| {
-            *dir_exists
-                .entry(dir.to_path_buf())
-                .or_insert_with(|| dir.is_dir())
+            dir.as_os_str().is_empty()
+                || *dir_exists
+                    .entry(dir.to_path_buf())
+                    .or_insert_with(|| dir.is_dir())
         });
         if !parent_ok {
             return;

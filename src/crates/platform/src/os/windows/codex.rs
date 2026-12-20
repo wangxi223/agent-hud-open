@@ -65,13 +65,14 @@ fn locate(home: &Path, env: &Environment, registered: &[PathBuf]) -> Installatio
             if cache.is_dir() {
                 if let Some(hash) = runtime_hash(&resources) {
                     let copied = cache.join(hash);
-                    if complete_runtime(&copied) {
-                        engines.push(copied.join("codex.exe"));
+                    let copied_engine = copied.join("codex.exe");
+                    if complete_runtime(&copied) && !engines.contains(&copied_engine) {
+                        engines.push(copied_engine);
                     }
                 }
             }
             let engine = resources.join("codex.exe");
-            if engine.is_file() {
+            if engine.is_file() && !engines.contains(&engine) {
                 engines.push(engine);
             }
         }
@@ -275,9 +276,16 @@ impl Registered {
     }
 }
 
+static REGISTERED_CACHE: OnceLock<Mutex<Option<Registered>>> = OnceLock::new();
+
+pub(super) fn clear_registered_cache() {
+    if let Some(cache) = REGISTERED_CACHE.get() {
+        *cache.lock().unwrap_or_else(PoisonError::into_inner) = None;
+    }
+}
+
 fn registered_applications() -> Vec<PathBuf> {
-    static CACHE: OnceLock<Mutex<Option<Registered>>> = OnceLock::new();
-    let mut cache = CACHE
+    let mut cache = REGISTERED_CACHE
         .get_or_init(|| Mutex::new(None))
         .lock()
         .unwrap_or_else(PoisonError::into_inner);

@@ -127,14 +127,14 @@ impl Hooks {
         context: InstallContext,
         opted_in: Vec<String>,
         enabled: bool,
-        known_found: &[String],
+        known_found: Option<&[String]>,
     ) -> Result<(), String> {
         self.clients
-            .delegate_with_found(context, opted_in, Some(known_found), !enabled)?;
+            .delegate_with_found(context, opted_in, known_found, !enabled)?;
         if enabled {
             let previous = self.is_listening();
             self.configure(true)?;
-            if let Err(error) = self.clients.install_with_found(true, Some(known_found)) {
+            if let Err(error) = self.clients.install_with_found(true, known_found) {
                 if !previous {
                     let _ = self.configure(false);
                 }
@@ -360,5 +360,56 @@ mod route_tests {
         // Not listening, it starts nothing whatever the routes are.
         hooks.follow_routes().unwrap();
         assert!(hooks.antigravity.is_none());
+    }
+
+    #[test]
+    fn delegate_at_launch_discovers_when_known_found_is_none() {
+        use std::{collections::HashMap, fs};
+        let temp = tempfile::tempdir().unwrap();
+        let home = temp.path().join("home");
+        fs::create_dir_all(home.join(".codex")).unwrap(); // plain directory
+        fs::write(home.join(".codex/config.toml"), "").unwrap();
+        let executable = temp.path().join("fixed hook owner");
+        fs::write(&executable, "fixture only").unwrap();
+        let make_context = || InstallContext {
+            home: home.clone(),
+            environment: HashMap::new(),
+            canonical_executable: Some(executable.clone()),
+            executable: executable.clone(),
+        };
+
+        let mut hooks_none = Hooks::start(
+            temp.path().join("data-none"),
+            Requests::default(),
+            Arc::new(|| {}),
+        )
+        .unwrap();
+        hooks_none
+            .delegate_at_launch(make_context(), Vec::new(), false, None)
+            .unwrap();
+        let status_none = hooks_none.status(false);
+        assert!(
+            status_none["clients"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["source"] == "codex"),
+            "None should discover codex from context.home: {status_none}"
+        );
+
+        let mut hooks_empty = Hooks::start(
+            temp.path().join("data-empty"),
+            Requests::default(),
+            Arc::new(|| {}),
+        )
+        .unwrap();
+        hooks_empty
+            .delegate_at_launch(make_context(), Vec::new(), false, Some(&[]))
+            .unwrap();
+        let status_empty = hooks_empty.status(false);
+        assert!(
+            status_empty["clients"].as_array().unwrap().is_empty(),
+            "Some(&[]) should respect explicit empty host discovery: {status_empty}"
+        );
     }
 }

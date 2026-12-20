@@ -255,9 +255,23 @@ impl Runtime {
             context,
             self.core.opt_in_approvals(),
             self.core.client_hooks_enabled(),
-            &self.discovered_providers,
+            self.discover_host
+                .then_some(self.discovered_providers.as_slice()),
         )?;
         Ok(())
+    }
+    pub(crate) fn discover_host_clients(&mut self) {
+        if !self.discover_host {
+            return;
+        }
+        let (providers, clients) = self.platform.discover_all();
+        self.discovered_providers = providers
+            .iter()
+            .filter(|p| p.installed || p.configured || p.usage)
+            .map(|p| p.id.clone())
+            .collect();
+        self.core.set_provider_discovery(providers);
+        self.core.set_client_discovery(clients);
     }
     /// Whether the agent `id` is on: any of its clients' switches.
     pub fn agent_on(&self, id: &str) -> bool {

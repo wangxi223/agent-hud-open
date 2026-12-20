@@ -153,12 +153,7 @@ impl Runtime {
     pub(crate) fn follow_program_paths(&mut self) {
         installs::set_program_paths(self.core.program_paths());
         installs::set_application_paths(self.core.application_paths());
-        if self.discover_host {
-            self.core
-                .set_provider_discovery(self.platform.discover_providers());
-            self.core
-                .set_client_discovery(self.platform.discover_clients());
-        }
+        self.discover_host_clients();
     }
 
     /// Follows the saved choices when they changed, here or in another copy

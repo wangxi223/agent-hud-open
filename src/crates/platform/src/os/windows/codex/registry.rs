@@ -1,15 +1,9 @@
 //! Native registry lookup for the current user's registered `OpenAI.Codex`
 //! package, replacing the PowerShell `Get-AppxPackage` child process on startup.
-use std::{
-    collections::HashSet,
-    ffi::OsStr,
-    fs,
-    os::windows::ffi::OsStrExt,
-    path::PathBuf,
-};
+use std::{collections::HashSet, ffi::OsStr, fs, os::windows::ffi::OsStrExt, path::PathBuf};
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegEnumKeyExW, RegGetValueW, RegOpenKeyExW, HKEY, HKEY_CURRENT_USER, KEY_READ,
-    RRF_RT_REG_SZ,
+    RRF_RT_REG_EXPAND_SZ, RRF_RT_REG_SZ,
 };
 
 const PACKAGES_KEY: &str = r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\Packages";
@@ -49,7 +43,7 @@ fn read_string(key: HKEY, value: &str) -> Option<String> {
             key,
             std::ptr::null(),
             name.as_ptr(),
-            RRF_RT_REG_SZ,
+            RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ,
             std::ptr::null_mut(),
             std::ptr::null_mut(),
             &mut size,
@@ -66,7 +60,7 @@ fn read_string(key: HKEY, value: &str) -> Option<String> {
             key,
             std::ptr::null(),
             name.as_ptr(),
-            RRF_RT_REG_SZ,
+            RRF_RT_REG_SZ | RRF_RT_REG_EXPAND_SZ,
             std::ptr::null_mut(),
             buffer.as_mut_ptr().cast(),
             &mut out_size,
@@ -121,8 +115,8 @@ pub(super) fn registered_applications() -> Option<Vec<PathBuf>> {
 
     let mut seen = HashSet::new();
     let mut applications = Vec::new();
-    for (_, name) in matched {
-        let Some(pkg) = open_read(packages.0, &name) else {
+    for (_, name) in &matched {
+        let Some(pkg) = open_read(packages.0, name) else {
             continue;
         };
         let Some(root_str) = read_string(pkg.0, "PackageRootFolder") else {
@@ -144,6 +138,9 @@ pub(super) fn registered_applications() -> Option<Vec<PathBuf>> {
                 applications.push(path);
             }
         }
+    }
+    if !matched.is_empty() && applications.is_empty() {
+        return None;
     }
     Some(applications)
 }

@@ -58,7 +58,7 @@ jobs:
         run: |
           cargo clippy --workspace --tests --locked -- -D warnings
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cargo test --locked -p agent-hud -p agent-hud-core -p agent-hud-agents --no-fail-fast
+          cargo test --locked -p agent-hud -p agent-hud-core -p agent-hud-agents -p agent-hud-platform -p agent-hud-runtime --no-fail-fast
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Build Windows NSIS installer
         run: pnpm run build:windows -- --bundle
@@ -117,16 +117,16 @@ jobs:
           $installerSizeMB = [Math]::Round((Get-Item $installerDest).Length / 1MB, 1)
           $patchSizeMB = [Math]::Round((Get-Item $patchZip).Length / 1MB, 1)
           $hashBlock = ($hashLines -join "`n")
-          $fence = '```'
+          $runUrl = "$env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID"
 
-          $notes = @"
-          ## Agent HUD 0.7.11 · 模型检测修改版 ($tag)
+          $notes = @'
+          ## Agent HUD 0.7.11 · 模型检测修改版 (__TAG__)
 
           基于 [Agent HUD 0.7.11](https://github.com/jazzenchen/agent-hud-open/tree/v0.7.11) 的非官方 Windows x64 构建（GitHub Actions `windows-latest` MSVC 构建，未代码签名）。
 
           ### 下载说明
-          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe`** (${installerSizeMB} MB)：完整 Windows NSIS 安装包，适合全新安装或覆盖升级。
-          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip`** (${patchSizeMB} MB)：面向已安装原版 Agent HUD 0.7.11 用户的精简覆盖补丁（含 `Agent HUD.exe` 与 `agent-hud-engine.exe`；覆盖前请先退出原程序并备份原文件，详见 [docs/model-check-mod.md](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/docs/model-check-mod.md)）。
+          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64-setup.exe`** (__INSTALLER_MB__ MB)：完整 Windows NSIS 安装包，适合全新安装或覆盖升级。
+          - **`Agent-HUD-0.7.11-Model-Check-Mod-Windows-x64.zip`** (__PATCH_MB__ MB)：面向已安装原版 Agent HUD 0.7.11 用户的精简覆盖补丁（含 `Agent HUD.exe` 与 `agent-hud-engine.exe`；覆盖前请先退出原程序并备份原文件，详见 [docs/model-check-mod.md](https://github.com/__REPO__/blob/__TAG__/docs/model-check-mod.md)）。
           - **`SHA256SUMS.txt`** / **`provenance.json`**：文件校验和与构建溯源信息。
 
           > **提示**：由于未购买官方代码签名证书，Windows SmartScreen 可能会提示未知发布者，请核对下方 SHA-256 后自行决定是否运行。本版本不含官方自动更新与发行版专有的 Web Remote 服务。
@@ -141,17 +141,27 @@ jobs:
           - **匹配会话回复修复**：长会话自动拉取末尾最新消息，自动忽略分离的思考过程块（如 Antigravity）。
           - **悬浮面板实时模型核验卡片**（「面板 → 模型检测」）：按智能体分组展示最近两条会话，兼容并自动在内存中升级旧版静态卡片。
           - **Windows 客户端回调（钩子）与 HUD 工具**：在已安装目录（同级存在 `uninstall.exe` 与 `agent-hud-engine.exe`）中运行时自动启用。
+          - **Antigravity v2.42.0 检测修复**：优先通过守护文件记录的明文 HTTP 端口握手，忽略 `httpPort: 0` 并偏好较新的 PID 文件。
+          - **Windows 启动速度优化**：原生注册表查询替代 PowerShell `Get-AppxPackage`，持久化 Codex 运行时哈希缓存，去重启动期客户端发现。
 
           > **免责声明**：日志只能反映客户端看到的内容，离线行为指纹仅估计回复风格与参考样本的相似度；两者均无法证明服务端实际加载的模型权重，也不能单独证明账号被降级或限速。
 
           ### SHA-256
-          ${fence}text
-          $hashBlock
-          ${fence}
+          ```text
+          __HASH_BLOCK__
+          ```
 
-          - Commit: ``$revision``
-          - Workflow run: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/actions/runs/$env:GITHUB_RUN_ID
-          "@
+          - Commit: `__REVISION__`
+          - Workflow run: __RUN_URL__
+          '@
+          $notes = $notes.
+            Replace('__TAG__', $tag).
+            Replace('__REPO__', $env:GITHUB_REPOSITORY).
+            Replace('__INSTALLER_MB__', "$installerSizeMB").
+            Replace('__PATCH_MB__', "$patchSizeMB").
+            Replace('__HASH_BLOCK__', $hashBlock).
+            Replace('__REVISION__', $revision).
+            Replace('__RUN_URL__', $runUrl)
           $notes | Set-Content -Path (Join-Path $outDir 'RELEASE_NOTES.md') -Encoding utf8NoBOM
       - uses: actions/upload-artifact@v4
         with:

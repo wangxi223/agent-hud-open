@@ -309,6 +309,8 @@ pub(crate) fn path_key(path: &Path) -> String {
     path.to_string_lossy().into_owned()
 }
 
+pub(crate) fn forget_caches() {}
+
 /// Whether two paths name the same place, as this host reads names.
 pub(crate) fn same_path(a: &Path, b: &Path) -> bool {
     a == b

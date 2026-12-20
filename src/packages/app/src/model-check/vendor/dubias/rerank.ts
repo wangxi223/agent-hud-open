@@ -17,9 +17,14 @@ function wasmBytes() {
 export async function initRerank(): Promise<void> {
   if (instance) return;
   if (!loading) {
-    loading = WebAssembly.instantiate(wasmBytes()).then(
-      (result) => (instance = result.instance.exports as unknown as Kernel),
-    );
+    loading = WebAssembly.instantiate(wasmBytes())
+      .then(
+        (result) => (instance = result.instance.exports as unknown as Kernel),
+      )
+      .catch((error) => {
+        loading = undefined;
+        throw error;
+      });
   }
   await loading;
 }

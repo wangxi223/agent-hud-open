@@ -171,3 +171,21 @@ fn runtime_hash_persists_to_disk_and_invalidates_on_change() {
     assert_ne!(updated, "0011223344556677");
     assert_ne!(updated, first);
 }
+
+#[test]
+fn locate_deduplicates_engines_for_applications_in_same_directory() {
+    let root = tempfile::tempdir().unwrap();
+    let root = root.path();
+    let app_a = root.join("package/app/ChatGPT.exe");
+    let app_b = root.join("package/app/Codex.exe");
+    file(&app_a);
+    file(&app_b);
+    let resources = app_a.parent().unwrap().join("resources");
+    for name in CACHE_FILES {
+        file(&resources.join(name));
+    }
+    let hash = runtime_hash(&resources).unwrap();
+    let matching = runtime(root, &hash, 1_700_000_000);
+    let found = locate(root, &environment(root), &[app_a, app_b]);
+    assert_eq!(found.engines, [matching, resources.join("codex.exe")]);
+}
