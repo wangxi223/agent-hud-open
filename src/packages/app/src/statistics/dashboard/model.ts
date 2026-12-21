@@ -4,6 +4,7 @@
 // same zone the page sends Core.
 import type {
   PlanValueResponse,
+  StatisticsModel,
   StatisticsResponse,
   StatisticsTokenKind,
   StatisticsTokens,
@@ -162,4 +163,56 @@ export function planReturn(
   if (!monthly) return null;
   const price = (monthly * Math.max(span.to - span.from, DAY)) / (30 * DAY);
   return { value, price, ratio: value / price };
+}
+
+export interface ModelUsageRow {
+  model: StatisticsModel;
+  providerName: string;
+  share: number;
+}
+
+export interface ModelUsageSummary {
+  rows: ModelUsageRow[];
+  total: number;
+  maxTokens: number;
+  hasReasoning: boolean;
+  hasCacheWrite: boolean;
+}
+
+/** Per-model token usage for the current range and filters, sorted largest first. */
+export function modelUsageRows(data: StatisticsResponse): ModelUsageSummary {
+  const providerNames = new Map<string, string>();
+  for (const provider of data.available.providers) {
+    providerNames.set(provider.id, provider.name);
+  }
+  for (const provider of data.providers) {
+    if (!providerNames.has(provider.id)) {
+      providerNames.set(provider.id, provider.name);
+    }
+  }
+  const models = data.models
+    .filter((model) => model.selectedTokens > 0)
+    .slice()
+    .sort(
+      (a, b) =>
+        b.selectedTokens - a.selectedTokens ||
+        a.name.localeCompare(b.name) ||
+        a.id.localeCompare(b.id),
+    );
+  const sum = models.reduce((acc, model) => acc + model.selectedTokens, 0);
+  const total =
+    data.totals.selectedTokens > 0 ? data.totals.selectedTokens : sum;
+  const maxTokens = models[0]?.selectedTokens ?? 0;
+  let hasReasoning = false;
+  let hasCacheWrite = false;
+  const rows: ModelUsageRow[] = models.map((model) => {
+    if (model.tokens.reasoning > 0) hasReasoning = true;
+    if (model.tokens.cacheWrite > 0) hasCacheWrite = true;
+    return {
+      model,
+      providerName: providerNames.get(model.provider) ?? model.provider,
+      share: total > 0 ? model.selectedTokens / total : 0,
+    };
+  });
+  return { rows, total, maxTokens, hasReasoning, hasCacheWrite };
 }

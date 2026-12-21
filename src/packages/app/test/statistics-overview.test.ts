@@ -5,6 +5,7 @@ import {
   addDays,
   cacheHit,
   dayKey,
+  modelUsageRows,
   planReturn,
   rangeSpan,
   startOfDay,
@@ -194,4 +195,90 @@ test("the day facts count active days, the busiest and the runs, today still ope
   assert.equal(facts.streak, 2);
   assert.equal(facts.longest, 2);
   assert.equal(facts.average, 4.5);
+});
+
+test("model usage rows filter zero-token models, sort largest first, and resolve provider names", () => {
+  const data = response(0, [], {
+    totals: {
+      tokens: {
+        input: 300,
+        output: 70,
+        reasoning: 10,
+        cacheWrite: 0,
+        cacheRead: 500,
+      },
+      selectedTokens: 380,
+      cost: null,
+    },
+    available: {
+      providers: [
+        { id: "antigravity", name: "Antigravity" },
+        { id: "codex", name: "Codex" },
+      ],
+      models: [],
+    },
+    models: [
+      {
+        id: "codex-model:zero",
+        provider: "codex",
+        name: "zero-model",
+        tokens: tokens(0),
+        selectedTokens: 0,
+        cost: null,
+      },
+      {
+        id: "codex-model:gpt-6.3",
+        provider: "codex",
+        name: "gpt-6.3",
+        tokens: {
+          input: 100,
+          output: 20,
+          reasoning: 10,
+          cacheWrite: 0,
+          cacheRead: 200,
+        },
+        selectedTokens: 130,
+        cost: null,
+      },
+      {
+        id: "antigravity-model:gemini-4",
+        provider: "antigravity",
+        name: "gemini-4",
+        tokens: {
+          input: 200,
+          output: 50,
+          reasoning: 0,
+          cacheWrite: 0,
+          cacheRead: 300,
+        },
+        selectedTokens: 250,
+        cost: null,
+      },
+    ],
+  });
+  const summary = modelUsageRows(data);
+  assert.equal(summary.total, 380);
+  assert.equal(summary.maxTokens, 250);
+  assert.equal(summary.hasReasoning, true);
+  assert.equal(summary.hasCacheWrite, false);
+  assert.deepEqual(
+    summary.rows.map((entry) => ({
+      id: entry.model.id,
+      providerName: entry.providerName,
+      tokens: entry.model.selectedTokens,
+    })),
+    [
+      {
+        id: "antigravity-model:gemini-4",
+        providerName: "Antigravity",
+        tokens: 250,
+      },
+      {
+        id: "codex-model:gpt-6.3",
+        providerName: "Codex",
+        tokens: 130,
+      },
+    ],
+  );
+  assert.ok(Math.abs(summary.rows[0].share - 250 / 380) < 1e-9);
 });

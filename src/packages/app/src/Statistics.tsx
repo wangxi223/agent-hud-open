@@ -22,6 +22,7 @@ import { FilterBar } from "./statistics/dashboard/FilterBar";
 import { Figures, spanDays } from "./statistics/dashboard/Figures";
 import { ActivityCard } from "./statistics/dashboard/ActivityCard";
 import { AgentBreakdown } from "./statistics/dashboard/AgentBreakdown";
+import { ModelUsage } from "./statistics/dashboard/ModelUsage";
 import { PlanList } from "./statistics/dashboard/PlanList";
 import { rangeText } from "./statistics/dashboard/range-text";
 import { usePendingLook } from "./statistics/dashboard/pending";
@@ -239,6 +240,15 @@ export default function Statistics({
         <AgentBreakdown
           data={data}
           agent={single}
+          pending={pending.range}
+          theme={theme}
+          light={light}
+        />
+        <ModelUsage
+          data={data}
+          kindsLabel={kindsLabel}
+          selectedModels={models}
+          setModels={setModels}
           pending={pending.range}
           theme={theme}
           light={light}

@@ -720,6 +720,93 @@ html:is(
     justify-items: center;
   }
 }
+.stats-model-table {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.stats-model-head,
+.stats-model-row {
+  display: grid;
+  grid-template-columns: var(--model-cols);
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  min-width: 0;
+}
+.stats-model-head {
+  font-size: 11px;
+  padding: 2px 6px 6px;
+}
+.stats-model-row {
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  transition: background-color 140ms ease;
+}
+.stats-model-row:hover {
+  background: var(--stats-wash-color);
+}
+.stats-model-identity {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.stats-model-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  overflow: hidden;
+}
+.stats-model-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.stats-model-num {
+  text-align: right;
+  white-space: nowrap;
+}
+.stats-model-narrow-meta {
+  display: none;
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container panel (max-width: 799.98px) {
+  .stats-model-wide {
+    display: none;
+  }
+  .stats-model-head,
+  .stats-model-row {
+    grid-template-columns:
+      minmax(160px, 1.8fr)
+      minmax(70px, 0.7fr)
+      46px
+      minmax(54px, 0.55fr)
+      minmax(54px, 0.55fr)
+      minmax(60px, 0.6fr)
+      minmax(60px, 0.6fr);
+  }
+}
+@container panel (max-width: 599.98px) {
+  .stats-model-head,
+  .stats-model-extra,
+  .stats-model-wide,
+  .stats-model-provider {
+    display: none;
+  }
+  .stats-model-row {
+    grid-template-columns: minmax(0, 1fr) auto 44px;
+  }
+  .stats-model-narrow-meta {
+    display: block;
+    grid-column: 1 / -1;
+    padding-left: 14px;
+  }
+}
 /* Content arriving where a grey placeholder stood fades and rises in; with
    Reduce Motion the rule further down makes it instant. */
 .stats-reveal {

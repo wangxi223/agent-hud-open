@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { StatisticsModel } from "@agent-hud/protocol";
 import { share } from "@agent-hud/ui/format";
 import { useFormat, useT } from "@agent-hud/ui/format-context";
@@ -6,6 +7,7 @@ import {
   integer,
   modelColor,
   number,
+  plain,
   row,
   truncate,
   type StatsTheme,
@@ -92,7 +94,7 @@ export function ModelBar({
   );
 }
 
-/** The top three models, and the rest as one quiet line with their tokens
+/** The top three models, and an expandable line for the rest with their tokens
  * together; each name and figure is in the line's tooltip. */
 export function ModelList({
   models,
@@ -104,17 +106,27 @@ export function ModelList({
   theme: StatsTheme;
 }) {
   const t = useT();
+  const [expanded, setExpanded] = useState(false);
   const rest = models.slice(3);
   const restTokens = rest.reduce((sum, model) => sum + model.selectedTokens, 0);
+  const visible = expanded ? models : models.slice(0, 3);
   return (
     <div style={{ display: "grid", gap: 5, minWidth: 0, flex: 1 }}>
       <ModelBar models={models} total={total} theme={theme} />
-      {models.slice(0, 3).map((model) => (
+      {visible.map((model) => (
         <ModelLine key={model.id} model={model} total={total} theme={theme} />
       ))}
-      {rest.length > 0 && (
-        <div
-          style={{ ...row, fontSize: 11, color: theme.secondary }}
+      {rest.length > 0 && !expanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded(true)}
+          style={{
+            ...plain,
+            ...row,
+            width: "100%",
+            fontSize: 11,
+            color: theme.secondary,
+          }}
           title={rest
             .map((model) => `${model.name} · ${compact(model.selectedTokens)}`)
             .join("\n")}
@@ -129,7 +141,23 @@ export function ModelList({
           <span style={{ width: 34, textAlign: "right", ...number }}>
             {total > 0 ? share(restTokens, total) : "—"}
           </span>
-        </div>
+        </button>
+      )}
+      {rest.length > 0 && expanded && (
+        <button
+          type="button"
+          onClick={() => setExpanded(false)}
+          style={{
+            ...plain,
+            ...row,
+            width: "100%",
+            fontSize: 11,
+            color: theme.secondary,
+          }}
+        >
+          <Swatch color="transparent" />
+          <span>{t("Show less")}</span>
+        </button>
       )}
     </div>
   );
